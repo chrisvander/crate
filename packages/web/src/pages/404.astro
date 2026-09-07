@@ -1,13 +1,15 @@
 ---
+export const prerender = true
 import Layout from "../layouts/Layout.astro";
 ---
 
 <Layout title="Not found">
-  <main class="not-found max-w-[1536px]">
+  <main class="not-found max-w-lg">
     <h3>That page does not exist.</h3><br />
     <a
       class="primary rounded-sm px-3 py-1.5 transition-[background-color,box-shadow] duration-150"
-      href="/">Home</a
-    >
+      href="/">
+      Home
+    </a>
   </main>
 </Layout>

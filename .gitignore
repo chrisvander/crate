@@ -18,3 +18,4 @@ target
 .bacon-locations
 playwright-report
 test-results
+.wrangler

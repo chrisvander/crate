@@ -1,9 +1,11 @@
+import { DbClient, DbProvider, eq, useDbClient, useLiveQuery } from "@tanstack/react-db"
 import { useCallback, useEffect, useRef, useState } from "preact/hooks"
-import { useFiles } from "../../hooks/useFiles"
+import { QueryClient } from "@tanstack/query-core"
+import { twJoin } from "tailwind-merge"
+import { createFileActions, filesCollection } from "../../lib/actions"
 import { usePreference } from "../../hooks/usePreference"
-import { selectedEntries, sortOptions, visibleFiles, type View } from "../../lib/files"
-import { actions } from "../../lib/actions"
-import { contentUrl, type FileEntry, type Session } from "../../lib/api"
+import { selectedEntries, sortOptions, fileQuery, type View } from "../../lib/files"
+import { type FileEntry } from "../../lib/api"
 import { FileList } from "./FileList"
 import { Toolbar } from "./Toolbar"
 import { NameDialog } from "./NameDialog"
@@ -14,7 +16,22 @@ import useClickOutside from "../../hooks/useClickOutside"
 
 type NameAction = { kind: "file" | "directory" } | { kind: "rename"; file: FileEntry }
 
-export function Explorer({ session }: { session: Session }) {
+const contentUrl = (id: string) => `/files/${encodeURIComponent(id)}`
+const dbClient = new DbClient({ queryClient: new QueryClient() })
+
+export function Explorer({ did, spaceUri }: { did: string; spaceUri: string }) {
+  return (
+    <DbProvider client={dbClient}>
+      <ExplorerBody did={did} spaceUri={spaceUri} />
+    </DbProvider>
+  )
+}
+
+function useFilesCollection() {
+  return useDbClient().collection(filesCollection)
+}
+
+export function ExplorerBody({ did, spaceUri }: { did: string; spaceUri: string }) {
   const [trail, setTrail] = useState<FileEntry[]>([])
   const [selected, setSelected] = useState<string[]>([])
   const [search, setSearch] = useState("")
@@ -26,14 +43,30 @@ export function Explorer({ session }: { session: Session }) {
   const [context, setContext] = useState<Anchor | null>(null)
   const filesRef = useRef<HTMLDivElement>(null)
   const parentId = trail.at(-1)?.id
-  const { query, pending, error, dismissError, execute, refresh } = useFiles(
-    session,
-    parentId,
-    false,
-  )
-  const busy = pending
-  const files = query.data?.files ?? []
-  const visible = visibleFiles(files, search, sort, descending)
+  const [error, setError] = useState<Error | null>(null)
+  const collection = useFilesCollection()
+  const actions = createFileActions(collection)
+  const {
+    data: visible,
+    isLoading: loading,
+    isError,
+  } = useLiveQuery({
+    queryKey: [did, spaceUri, parentId, search, sort, descending],
+    query: (q) => fileQuery(q, collection, search, sort, descending, parentId),
+  })
+  const { data: unsynced } = useLiveQuery({
+    query: (q) => q.from({ file: collection }).where(({ file }) => eq(file.$synced, false)),
+  })
+  const pending = unsynced.length > 0
+  const busy = loading || isError || pending
+  const loadError = isError ? collection.utils.lastError : undefined
+  const showError = (cause: unknown) =>
+    setError(cause instanceof Error ? cause : new Error(String(cause)))
+  const refresh = () => collection.utils.refetch({ throwOnError: true }).catch(showError)
+  const rename = async (file: FileEntry, name: string) => {
+    actions.rename(file, name).isPersisted.promise.catch(showError)
+    return true
+  }
   const selection = selectedEntries(visible, selected)
 
   useEffect(() => {
@@ -47,12 +80,10 @@ export function Explorer({ session }: { session: Session }) {
     else window.open(contentUrl(file.id), "_blank", "noopener")
   }
   const closeContext = useCallback(() => setContext(null), [])
-  const deleteSelection = async (files: FileEntry[]) => {
+  const deleteSelection = (files: FileEntry[]) => {
     if (!window.confirm(`Delete ${files.length} selected item(s)?`)) return
-    const done = await execute(async (signal) => {
-      for (const file of files) await actions.trash(file)(signal)
-    })
-    if (done) setSelected([])
+    for (const file of files) actions.trash(file).isPersisted.promise.catch(showError)
+    setSelected([])
   }
   const menuActions = (entries: FileEntry[]) => ({
     onOpen: () => entries.forEach(onOpen),
@@ -68,16 +99,15 @@ export function Explorer({ session }: { session: Session }) {
     onDelete: () => void deleteSelection(entries),
     onRenameRequest:
       entries.length === 1 ? () => setDialog({ kind: "rename", file: entries[0]! }) : undefined,
-    onDuplicate: () =>
-      void execute(async (signal) => {
-        for (const file of entries.filter((file) => file.kind === "file"))
-          await actions.duplicate(file, `Copy of ${file.name}`)(signal)
-      }),
+    onDuplicate: () => {
+      for (const file of entries.filter((file) => file.kind === "file"))
+        actions.duplicate(file, `Copy of ${file.name}`).isPersisted.promise.catch(showError)
+    },
     onInspect: () => setInspecting(true),
     onCopyCID: () =>
-      void execute(async () =>
-        navigator.clipboard.writeText(entries.map((file) => file.revision).join(",")),
-      ),
+      void navigator.clipboard
+        .writeText(entries.map((file) => file.revision).join(","))
+        .catch(showError),
   })
   useClickOutside({
     ref: filesRef,
@@ -148,29 +178,27 @@ export function Explorer({ session }: { session: Session }) {
           onView={setView}
           pending={busy}
           onCreate={(kind) => setDialog({ kind })}
-          onUpload={(files) => void execute(actions.upload(files, parentId))}
+          onUpload={(files) => {
+            for (const file of files)
+              actions.upload(file, parentId).isPersisted.promise.catch(showError)
+          }}
         />
-        {pending && (
-          <p className="mt-4" role="status">
-            Saving to your PDS…
-          </p>
-        )}
         {error && (
           <div className="error mt-4 flex flex-wrap items-center gap-3" role="alert">
             <span>{error.message}</span>
-            <button onClick={dismissError}>Dismiss</button>
+            <button onClick={() => setError(null)}>Dismiss</button>
           </div>
         )}
-        {query.isError && (
+        {loadError && (
           <div className="error mt-4" role="alert">
-            <p>{query.error.message}</p>
+            <p>{loadError instanceof Error ? loadError.message : String(loadError)}</p>
             <button onClick={() => void refresh()}>Retry</button>
           </div>
         )}
-        {(query.isPending || query.data) && (
+        {(loading || !loadError) && (
           <FileList
             files={visible}
-            loading={query.isPending}
+            loading={loading}
             emptyMessage={search ? "No matching files." : undefined}
             selected={selection.map((file) => file.id)}
             view={view}
@@ -188,26 +216,26 @@ export function Explorer({ session }: { session: Session }) {
             onDeselect={(ids) =>
               setSelected((current) => current.filter((id) => !ids.includes(id)))
             }
-            onRename={(file, name) => execute(actions.rename(file, name))}
+            onRename={rename}
             onOpen={onOpen}
           />
         )}
       </div>
       <aside
-        id="file-inspector"
         aria-label="Inspector"
         aria-hidden={!inspecting}
         inert={!inspecting}
-        className={`inspector-slot shrink-0 overflow-hidden rounded-md bg-white shadow-md transition-all duration-300 dark:bg-neutral-800 lg:sticky lg:top-8 lg:mt-20 lg:ml-8 lg:h-fit ${inspecting ? "mt-6 w-full opacity-100 lg:w-80" : "h-0 w-0 opacity-0"}`}
+        className={twJoin(
+          "shrink-0 overflow-hidden rounded-md bg-white shadow-md transition-all duration-300 dark:bg-neutral-800 lg:sticky lg:top-8 lg:mt-20 lg:ml-8 lg:h-fit",
+          inspecting ? "mt-6 w-full opacity-100 lg:w-80" : "h-0 w-0 opacity-0",
+        )}
       >
-        <div className="w-80 max-w-full">
-          <FileInspector
-            selection={selection}
-            directory={trail.at(-1) ?? { name: "Root", size: 0 }}
-            path={trail.map((folder) => folder.name).join("/")}
-            close={() => setInspecting(false)}
-          />
-        </div>
+        <FileInspector
+          selection={selection}
+          directory={trail.at(-1) ?? { name: "Root", size: 0 }}
+          path={trail.map((folder) => folder.name).join("/")}
+          close={() => setInspecting(false)}
+        />
       </aside>
       {context && (
         <PopoverMenu
@@ -223,7 +251,6 @@ export function Explorer({ session }: { session: Session }) {
               busy,
             ),
             "divider",
-            makeOpt("Refresh", closeContext, () => void refresh(), false, busy),
             makeOpt("Select all", closeContext, () => setSelected(visible.map((file) => file.id))),
             makeOpt("Clear selection", closeContext, () => setSelected([])),
             makeOpt(descending ? "Sort ascending" : "Sort descending", closeContext, () =>
@@ -245,13 +272,14 @@ export function Explorer({ session }: { session: Session }) {
           }
           initial={"file" in dialog ? dialog.file.name : ""}
           onClose={() => setDialog(null)}
-          onSave={(name) =>
-            execute(
+          onSave={async (name) => {
+            const transaction =
               dialog.kind === "rename"
                 ? actions.rename(dialog.file, name)
-                : actions.create(name, dialog.kind, parentId),
-            )
-          }
+                : actions.create(name, dialog.kind, parentId)
+            transaction.isPersisted.promise.catch(showError)
+            return true
+          }}
         />
       )}
     </main>

@@ -1,8 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import DriveApp from "../components/DriveApp";
+import { AccountSettings } from "../components/AccountSettings"
+
+const { did, handle } = await Astro.locals.getATProtoClient();
+if (did == null || handle == null) return Astro.redirect("/login");
 ---
 
-<Layout title="Settings" navigation={false}>
-  <DriveApp mode="settings" client:load />
+<Layout title="Settings">
+  <AccountSettings did={did} handle={handle} spaceUri={`at://${did}/space/network.crate.drive/self`} client:load />
 </Layout>

@@ -102,13 +102,16 @@ function FileIcon({ file, ...props }: FileViewProps & { file: FileEntry }) {
       if (e.ctrlKey || e.metaKey || !selected) return
       props.onDeselect?.(selectionInfo)
     },
-    exclude: [
-      document.getElementById("file-toolbar"),
-      document.getElementById("file-inspector"),
-      ...document.getElementsByClassName("popover-menu"),
-      ...document.getElementsByClassName("rightclick-menu"),
-      ...document.getElementsByClassName("popover"),
-    ],
+    exclude:
+      typeof document === "undefined"
+        ? []
+        : [
+            document.getElementById("file-toolbar"),
+            document.getElementById("file-inspector"),
+            ...document.getElementsByClassName("popover-menu"),
+            ...document.getElementsByClassName("rightclick-menu"),
+            ...document.getElementsByClassName("popover"),
+          ],
   })
 
   const iconState = getIconState(selected || editingName, hovered)
@@ -116,7 +119,7 @@ function FileIcon({ file, ...props }: FileViewProps & { file: FileEntry }) {
     <>
       <div
         className="flex flex-col items-center justify-center select-none w-36 h-36"
-        onClick={(e) => !props.pending && !editingName && select(!e.ctrlKey && !e.metaKey)}
+        onClick={(e) => !editingName && select(!e.ctrlKey && !e.metaKey)}
         onDblClick={() => {
           if (!editingName && !props.pending) props.onOpen(file)
         }}

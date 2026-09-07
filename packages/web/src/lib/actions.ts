@@ -1,86 +1,104 @@
-import { api, unwrap, type FileEntry, type FileVersion } from "./api"
-import { restoreOrder } from "./restore"
+import { collectionOptions, createOptimisticAction, type Collection } from "@tanstack/db"
+import type { QueryClient } from "@tanstack/query-core"
+import { queryCollectionOptions, type QueryCollectionUtils } from "@tanstack/query-db-collection"
+import { actions as server } from "astro:actions"
+import type { FileEntry } from "./api"
 
-export const actions = {
-  create:
-    (name: string, kind: FileEntry["kind"], parentId?: string) => async (signal: AbortSignal) =>
-      unwrap(await api.POST("/api/v1/files", { body: { name, kind, parentId }, signal })),
-  rename: (file: FileEntry, name: string) => async (signal: AbortSignal) =>
-    unwrap(
-      await api.PUT("/api/v1/files/{id}", {
-        params: { path: { id: file.id } },
-        body: { revision: file.revision, name },
-        signal,
-      }),
-    ),
-  duplicate: (file: FileEntry, name: string) => async (signal: AbortSignal) =>
-    unwrap(
-      await api.POST("/api/v1/files/{id}/duplicate", {
-        params: { path: { id: file.id } },
-        body: { revision: file.revision, name, parentId: file.parentId },
-        signal,
-      }),
-    ),
-  trash: (file: FileEntry) => async (signal: AbortSignal) =>
-    unwrap(
-      await api.POST("/api/v1/files/{id}/trash", {
-        params: { path: { id: file.id } },
-        body: { revision: file.revision },
-        signal,
-      }),
-    ),
-  restore: (file: FileEntry) => async (signal: AbortSignal) =>
-    unwrap(
-      await api.POST("/api/v1/files/{id}/restore", {
-        params: { path: { id: file.id } },
-        body: { revision: file.revision },
-        signal,
-      }),
-    ),
-  restoreMany: (files: FileEntry[]) => async (signal: AbortSignal) => {
-    const ordered = await restoreOrder(files, async (id) => {
-      const result = await api.GET("/api/v1/files/{id}", {
-        params: { path: { id } },
-        signal,
-      })
-      return result.response.status === 404 ? undefined : unwrap(result)
-    })
-    for (const file of ordered) await actions.restore(file)(signal)
-  },
-  upload: (files: File[], parentId?: string) => async (signal: AbortSignal) => {
-    for (const file of files)
-      unwrap(
-        await api.POST("/api/v1/files/upload", {
-          params: {
-            query: { name: file.name, parentId, mimeType: file.type || "application/octet-stream" },
-          },
-          body: file,
-          bodySerializer: (body) => body,
-          headers: { "Content-Type": "application/octet-stream" },
-          signal,
-        }),
+export const filesCollection = collectionOptions("files", (client) =>
+  queryCollectionOptions({
+    queryClient: client.requireDependency<QueryClient>("queryClient"),
+    queryKey: ["files"],
+    queryFn:
+      typeof window !== "undefined"
+        ? async () => (await server.files.list.orThrow()).files
+        : () => [],
+    getKey: (file) => file.id,
+    onInsert: async ({ transaction }) => {
+      await Promise.all(
+        transaction.mutations.map(({ modified }) =>
+          server.files.create.orThrow({
+            name: modified.name,
+            kind: modified.kind,
+            parentId: modified.parentId,
+          }),
+        ),
       )
-  },
-  replace: (entry: FileEntry, file: File) => async (signal: AbortSignal) =>
-    unwrap(
-      await api.PUT("/api/v1/files/{id}/content", {
-        params: {
-          path: { id: entry.id },
-          query: { revision: entry.revision, mimeType: file.type || "application/octet-stream" },
+    },
+    onUpdate: async ({ transaction }) => {
+      await Promise.all(
+        transaction.mutations.map(({ original, modified }) =>
+          server.files.rename.orThrow({
+            id: original.id,
+            revision: original.revision,
+            name: modified.name,
+          }),
+        ),
+      )
+    },
+    onDelete: async ({ transaction }) => {
+      await Promise.all(
+        transaction.mutations.map(({ original }) =>
+          server.files.trash.orThrow({ id: original.id, revision: original.revision }),
+        ),
+      )
+    },
+  }),
+)
+
+type Files = Collection<FileEntry, string, QueryCollectionUtils<FileEntry, string>>
+
+export function createFileActions(collection: Files) {
+  const draft = (name: string, kind: FileEntry["kind"], parentId?: string, size = 0): FileEntry => {
+    const now = new Date().toISOString()
+    return {
+      id: `pending:${crypto.randomUUID()}`,
+      uri: "",
+      revision: "",
+      name,
+      kind,
+      parentId,
+      size,
+      createdAt: now,
+      updatedAt: now,
+    }
+  }
+  const insert = createOptimisticAction<{ file: FileEntry; persist: () => Promise<FileEntry> }>({
+    onMutate: ({ file }) => {
+      collection.insert(file)
+    },
+    mutationFn: async ({ persist }) => {
+      await persist()
+      await collection.utils.refetch()
+    },
+  })
+  return {
+    create: (name: string, kind: FileEntry["kind"], parentId?: string) =>
+      collection.insert(draft(name, kind, parentId)),
+    rename: (file: FileEntry, name: string) =>
+      collection.update(file.id, (entry) => {
+        entry.name = name
+      }),
+    trash: (file: FileEntry) => collection.delete(file.id),
+    duplicate: (file: FileEntry, name: string) =>
+      insert({
+        file: draft(name, file.kind, file.parentId, file.size),
+        persist: () =>
+          server.files.duplicate.orThrow({
+            id: file.id,
+            revision: file.revision,
+            name,
+            parentId: file.parentId,
+          }),
+      }),
+    upload: (file: File, parentId?: string) =>
+      insert({
+        file: draft(file.name, "file", parentId, file.size),
+        persist: () => {
+          const form = new FormData()
+          form.set("file", file)
+          if (parentId) form.set("parentId", parentId)
+          return server.files.upload.orThrow(form)
         },
-        body: file,
-        bodySerializer: (body) => body,
-        headers: { "Content-Type": "application/octet-stream" },
-        signal,
       }),
-    ),
-  restoreVersion: (file: FileEntry, version: FileVersion) => async (signal: AbortSignal) =>
-    unwrap(
-      await api.POST("/api/v1/files/{id}/versions/{versionId}/restore", {
-        params: { path: { id: file.id, versionId: version.id } },
-        body: { revision: file.revision },
-        signal,
-      }),
-    ),
+  }
 }
-export type Command = (signal: AbortSignal) => Promise<unknown>

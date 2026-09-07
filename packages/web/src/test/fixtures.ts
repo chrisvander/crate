@@ -1,4 +1,6 @@
-import type { FileEntry, Session } from "../lib/api"
+import type { FileEntry } from "../lib/api"
+import type { components } from "@crate/client"
+type Session = components["schemas"]["Session"]
 
 export const session: Session = {
   user: { did: "did:plc:alice", handle: "alice.test" },

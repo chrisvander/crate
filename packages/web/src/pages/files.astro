@@ -1,9 +1,11 @@
 ---
 import Layout from "../layouts/Layout.astro";
-import DriveApp from "../components/DriveApp";
+import { Explorer } from "../components/files/Explorer"
+
+const { did } = await Astro.locals.getATProtoClient();
+if (did == null) return Astro.redirect("/login");
 ---
 
-<Layout title="Files" navigation={false}>
-  <DriveApp mode="files" client:load />
-
+<Layout title="Files">
+  <Explorer did={did} spaceUri={`at://${did}/space/network.crate.drive/self`} client:load />
 </Layout>

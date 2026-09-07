@@ -47,13 +47,16 @@ export function FileRow({ file, ...props }: FileViewProps & { file: FileEntry })
       props.onDeselect?.(selectionInfo)
     },
     ref: rowRef,
-    exclude: [
-      document.getElementById("file-toolbar"),
-      document.getElementById("file-inspector"),
-      ...document.getElementsByClassName("popover-menu"),
-      ...document.getElementsByClassName("rightclick-menu"),
-      ...document.getElementsByClassName("popover"),
-    ],
+    exclude:
+      typeof document === "undefined"
+        ? []
+        : [
+            document.getElementById("file-toolbar"),
+            document.getElementById("file-inspector"),
+            ...document.getElementsByClassName("popover-menu"),
+            ...document.getElementsByClassName("rightclick-menu"),
+            ...document.getElementsByClassName("popover"),
+          ],
   })
 
   return (
@@ -61,7 +64,7 @@ export function FileRow({ file, ...props }: FileViewProps & { file: FileEntry })
       <tr
         ref={rowRef}
         onDblClick={() => !props.pending && props.onOpen(file)}
-        onClick={(e) => !props.pending && select(!e.ctrlKey && !e.metaKey)}
+        onClick={(e) => select(!e.ctrlKey && !e.metaKey)}
         onContextMenu={onContextMenu}
         className={`border-b border-neutral-500/30 ${
           selected ? "bg-orange-500 text-white" : "hover:bg-neutral-200 active:bg-neutral-300"

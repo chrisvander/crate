@@ -94,6 +94,6 @@ test("the restored account shell shows PDS identity and supports logout", async 
   await expect(page.getByLabel("Private Space", { exact: true })).toHaveValue(account.space.uri)
   await expect(page.locator(".settings-sidebar")).toBeVisible()
   await page.getByRole("button", { name: "Log out", exact: true }).click()
-  await expect(page.getByRole("heading", { name: "Log in", exact: true })).toBeVisible()
-  await expect(page.getByLabel("ATProto handle")).toBeVisible()
+  await expect(page).toHaveURL(/\/login$/)
+  await expect(page.getByLabel("Atmosphere Handle")).toBeVisible()
 })

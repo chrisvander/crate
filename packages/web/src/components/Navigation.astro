@@ -1,0 +1,45 @@
+---
+import logo from "../assets/crate-logo.svg?url"
+const { did } = await Astro.locals.getATProtoClient()
+const authenticated = did != null;
+---
+
+<header class="site-header mx-auto px-4 pt-6 pb-8 sm:px-6 lg:px-8 2xl:px-24">
+  <nav class="relative z-10 flex items-center justify-between sm:h-10" aria-label="Global">
+    <a class="brand flex items-center justify-between" href="/">
+      <img
+        class="mr-2 size-14 lg:w-16"
+        src={logo}
+        alt="Crate"
+      />
+      <span class="hidden font-heading text-4xl/10 font-bold text-heading lg:inline-block">
+        crate
+      </span>
+    </a>
+    <div class="navigation-actions ml-10 pr-4 whitespace-nowrap">
+      {authenticated ? (
+        <>
+          <a
+            class="navigation-primary rounded-md bg-accent px-6 py-3 font-medium text-[#fafafa] hover:bg-[#ea580c] active:bg-[#c2410c]"
+            href="/files"
+          >
+            Files
+          </a>
+          <a
+            class="navigation-secondary ml-4 rounded-md bg-[#a3a3a3] px-6 py-3 font-medium text-[#fafafa] hover:text-[#d4d4d4] dark:bg-[#525252]"
+            href="/settings"
+          >
+            Settings
+          </a>
+        </>
+      ) : (
+        <a
+          class="navigation-primary rounded-md bg-accent px-6 py-3 font-medium text-[#fafafa] hover:bg-[#ea580c] active:bg-[#c2410c]"
+          href="/login"
+        >
+          Log in
+        </a>
+      )}
+    </div>
+  </nav>
+</header>

@@ -1,27 +1,60 @@
+import type { Collection, InitialQueryBuilder } from "@tanstack/db"
 import type { FileEntry } from "./api"
 
 export const sortOptions = ["Name", "Kind", "Created", "Modified", "Size"] as const
 export type Sort = (typeof sortOptions)[number]
 export type View = "list" | "grid"
 
-export function visibleFiles(files: FileEntry[], search: string, sort: Sort, descending: boolean) {
+const numericLocale = new Intl.Locale(new Intl.Collator().resolvedOptions().locale, {
+  numeric: true,
+}).toString()
+
+function sortValue(file: FileEntry, sort: Sort): number | string {
+  switch (sort) {
+    case "Name":
+      return file.name
+    case "Kind":
+      return file.kind
+    case "Created":
+      return Date.parse(file.createdAt)
+    case "Modified":
+      return Date.parse(file.updatedAt)
+    case "Size":
+      return file.size
+    default:
+      return file.name
+  }
+}
+
+export function fileQuery(
+  q: InitialQueryBuilder,
+  collection: Collection<FileEntry, string>,
+  search: string,
+  sort: Sort,
+  descending: boolean,
+  parentId?: string,
+) {
   const term = search.trim().toLocaleLowerCase()
-  return files
-    .filter((file) => file.name.toLocaleLowerCase().includes(term))
-    .sort((a, b) => {
-      const byName = a.name.localeCompare(b.name, undefined, { numeric: true })
-      const compared =
-        sort === "Size"
-          ? a.size - b.size
-          : sort === "Created"
-            ? Date.parse(a.createdAt) - Date.parse(b.createdAt)
-            : sort === "Modified"
-              ? Date.parse(a.updatedAt) - Date.parse(b.updatedAt)
-              : sort === "Kind"
-                ? a.kind.localeCompare(b.kind)
-                : byName
-      return (compared || byName || a.id.localeCompare(b.id)) * (descending ? -1 : 1)
-    })
+  const order = {
+    direction: descending ? ("desc" as const) : ("asc" as const),
+    stringSort: "locale" as const,
+    locale: numericLocale,
+  }
+  return q
+    .from({ file: collection })
+    .fn.where(
+      ({ file }) =>
+        !file.trashedAt &&
+        file.parentId === parentId &&
+        file.name.toLocaleLowerCase().includes(term),
+    )
+    .fn.select(({ file }) => ({
+      ...file,
+      sortValue: sortValue(file, sort),
+    }))
+    .orderBy(({ $selected }) => $selected.sortValue, order)
+    .orderBy(({ $selected }) => $selected.name, order)
+    .orderBy(({ $selected }) => $selected.id, { direction: order.direction, stringSort: "locale" })
 }
 
 export function validName(name: string) {

@@ -1,67 +1,28 @@
-# Crate web client
+# Crate Web
 
-Astro builds static pages; a Preact island owns the authenticated file explorer.
-The Rust server handles OAuth and accesses the account's private ATProto Space.
-The browser never needs a separate Crate profile, password, or storage subscription.
-
-Run from the repository root:
+Astro renders pages and exposes validated server actions; the interactive file explorer is built on Preact. `at-astro` owns OAuth, and the actions use its authenticated client to access the private ATProto Space directly. Run from the repository root:
 
 - `just dev-web` serves Astro at `http://127.0.0.1:5173`.
 - `just dev` starts the full web/server stack.
-- `just build-web` writes static files to `dist/packages/web`.
-
-The development proxy and Nginx production gateway forward API and OAuth routes
-to the Rust server. Nginx expects the service name `server`. Authentication uses
-same-origin cookies. A PDS without private Spaces support fails explicitly; there
-is no public-repository fallback.
+- `just build-web` writes the Cloudflare Worker and static assets to `dist/packages/web`.
 
 ## Contracts and state
 
-API request/response types come only from the generated `@crate/client` package.
+Action inputs are validated on the server. Existing UI data types still come from
+the generated `@crate/client` package; it is imported only for types.
 Files have stable record IDs; revision CIDs are concurrency tokens, not cache keys.
-TanStack Query keys include account DID and Space URI. Mutations invalidate all
-related listings and history, session loss clears account data, and unmount aborts
-in-flight requests. Preferences, selection, and breadcrumb state remain local.
+TanStack DB owns one files collection per account-scoped `DbClient`. The explorer
+uses `useLiveQuery` for directory filtering, sorting, subscriptions, loading status,
+and pending rows. Folder navigation queries existing records without another fetch.
 
-The file page retains the original `Dropdown`, `PopoverMenu`, `RightClickMenu`,
-`GridView`, `ListView`, and `FileInspector` components, adapted to the current API.
-Menus and modal popovers use Preact portals into `document.body`. Keep their
-translucency, positioning, outside-click dismissal, inline rename, 64px grid
-icons, and the inspector's 300ms width/opacity transition when changing internals.
-The inspector retains the original Name, Path, Size, Extension, and CID table,
-including current-directory inspection when selection is empty. Its added
-replace/version-history panel is removed; those backend APIs remain available.
-Creation dialogs retain Done/Cancel and Escape dismissal. The Astro footer uses
-the original copyright, breadcrumbs, and legal links.
-Delete uses the existing backend deletion operation; there is no Trash view.
+The collection declaration uses TanStack DB’s Query adapter to load Astro actions.
+TanStack Query handles fetching, retries, and refetching after successful writes.
+DB starts sync when queried, reuses collections, and cleans up inactive collections.
+Uploads and duplication use `createOptimisticAction`; the UI observes native
+transaction promises for errors. DB owns optimistic state and rollback; the adapter
+reconciles it with refetched PDS records. Refresh uses the adapter’s native refetch.
+Each account scope has its own QueryClient, so cached files cannot cross accounts.
 
-## Styling
-
-Tailwind CSS 4 runs through the official `@tailwindcss/vite` plugin. Components
-use utilities directly; `src/styles/base.css` contains the CSS-first theme,
-font declarations, native element defaults, and shared primary/error utilities.
-The theme preserves the existing light/dark colors and typography.
-
-There is no PostCSS configuration, Tailwind PostCSS plugin, or Autoprefixer
-dependency. Vite itself still includes PostCSS transitively; it is not configured
-as Crate's styling pipeline. Follow the
-[Tailwind Vite integration](https://tailwindcss.com/docs/installation/using-vite)
-when changing the build setup.
-
-## Tooling exceptions
-
-Astro's internal esbuild dependency is an approved framework-only exception.
-Crate's own packages and build scripts must not depend directly on esbuild.
-
-The repository's TypeScript 7 root-reference check covers TypeScript sources.
-Astro's checker currently needs TypeScript's JavaScript compiler API, which the
-native TypeScript 7 package does not expose. `check:astro` runs standard
-`astro check` against the root tsconfig and its references. Bun's isolated linker
-keeps TypeScript 6 as the checker's workspace-local peer dependency; the root
-TypeScript 7 compiler is invoked explicitly and remains the primary typecheck.
-See the [upstream support discussion](https://github.com/withastro/roadmap/discussions/1321).
-
-Oxfmt handles TypeScript, CSS, and configuration. Its
-[language support list](https://oxc.rs/docs/guide/usage/formatter/language-support)
-does not include Astro. The narrow `format:astro` scripts use Prettier with the
-official Astro plugin only for `.astro` files.
+Closing the account's client scope cleans up its collections. Already dispatched
+Astro actions can still complete. There is no offline persistence or live PDS
+subscription. Preferences, selection, and breadcrumb state remain local.

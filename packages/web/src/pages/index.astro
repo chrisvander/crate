@@ -1,12 +1,11 @@
 ---
+export const prerender = true
 import Layout from "../layouts/Layout.astro";
-import { PublicNavigation } from "../components/PublicNavigation";
 import { HeroBackdrop } from "../components/HeroBackdrop";
 ---
 
-<Layout title="Crate" navigation={false}>
+<Layout>
   <div class="landing-page flex min-h-screen flex-col [&_.site-header]:w-full">
-    <PublicNavigation client:load />
     <section
       class="hero-frame relative z-1 flex min-h-max flex-1 overflow-hidden rounded-[50px] [-webkit-mask-image:-webkit-radial-gradient(white,black)] sm:m-16 2xl:mx-32"
     >

@@ -12,12 +12,21 @@
     "format:astro:check": "prettier --plugin prettier-plugin-astro --check \"src/**/*.astro\""
   },
   "dependencies": {
-    "@fortawesome/free-solid-svg-icons": "6.7.2",
-    "@crate/client": "workspace:*",
+    "@astrojs/cloudflare": "^14.3.0",
     "@astrojs/preact": "6.0.5",
-    "@tanstack/preact-query": "5.102.8",
+    "@atproto/common-web": "0.5.10",
+    "@atproto/syntax": "0.7.5",
+    "@crate/client": "workspace:*",
+    "@fortawesome/free-solid-svg-icons": "6.7.2",
+    "@tanstack/db": "^0.8.7",
+    "@tanstack/query-core": "^5.102.8",
+    "@tanstack/query-db-collection": "^1.2.12",
+    "@tanstack/react-db": "^0.3.7",
     "astro": "7.3.1",
-    "preact": "10.29.8"
+    "at-astro": "^1.1.0",
+    "multiformats": "13.4.2",
+    "preact": "10.29.8",
+    "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",

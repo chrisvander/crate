@@ -1,3 +1,4 @@
+import { stringify } from "devalue"
 import type { Page } from "@playwright/test"
 import type { components } from "../../packages/client/src"
 
@@ -22,23 +23,33 @@ export const files: components["schemas"]["FileEntry"][] = examples.map((file) =
   updatedAt: date,
 }))
 
+export const actionResponse = (body: unknown) => ({
+  status: 200,
+  contentType: "application/json+devalue",
+  body: stringify(body),
+})
+
 export async function mockAccount(page: Page, authenticated = true) {
   let signedIn = authenticated
   await page.route("**/*", async (route) => {
     const url = new URL(route.request().url())
+    url.pathname = url.pathname.replace(/\/$/, "")
     if (url.hostname !== "127.0.0.1") return route.abort()
     const json = (body: unknown, status = 200) =>
       route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) })
-    if (url.pathname === "/api/v1/session")
-      return signedIn ? json(account) : json({ code: "LoginRequired" }, 401)
-    if (url.pathname === "/api/v1/files" && route.request().method() === "GET")
-      return json({ files: url.searchParams.has("parentId") ? [] : files })
+    if (url.pathname === "/_actions/session")
+      return route.fulfill(actionResponse(signedIn ? account : null))
+    if (url.pathname === "/_actions/files.list") return route.fulfill(actionResponse({ files }))
     if (url.pathname.endsWith("/versions")) return json({ versions: [] })
-    if (url.pathname === "/api/v1/logout" && route.request().method() === "POST") {
+    if (url.pathname === "/oauth/logout" && route.request().method() === "POST") {
       signedIn = false
       return route.fulfill({ status: 204 })
     }
-    if (url.pathname.startsWith("/api/") || url.pathname.startsWith("/oauth"))
+    if (
+      url.pathname.startsWith("/_actions/") ||
+      url.pathname.startsWith("/api/") ||
+      url.pathname.startsWith("/oauth")
+    )
       return json({ code: "NotFound", message: "Unmocked request in isolated layout test." }, 404)
     return route.continue()
   })
