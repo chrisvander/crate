@@ -23,7 +23,7 @@
     "@tanstack/query-db-collection": "^1.2.12",
     "@tanstack/react-db": "^0.3.7",
     "astro": "7.3.1",
-    "at-astro": "^1.1.0",
+    "at-astro": "^1.1.1",
     "multiformats": "13.4.2",
     "preact": "10.29.8",
     "tailwind-merge": "^3.6.0"

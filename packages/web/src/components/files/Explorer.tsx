@@ -222,20 +222,23 @@ export function ExplorerBody({ did, spaceUri }: { did: string; spaceUri: string 
         )}
       </div>
       <aside
+        id="file-inspector"
         aria-label="Inspector"
         aria-hidden={!inspecting}
         inert={!inspecting}
         className={twJoin(
-          "shrink-0 overflow-hidden rounded-md bg-white shadow-md transition-all duration-300 dark:bg-neutral-800 lg:sticky lg:top-8 lg:mt-20 lg:ml-8 lg:h-fit",
-          inspecting ? "mt-6 w-full opacity-100 lg:w-80" : "h-0 w-0 opacity-0",
+          "shrink-0 overflow-hidden rounded-md bg-white shadow-md transition-all duration-300 dark:bg-neutral-800 lg:sticky lg:top-8 lg:mt-20 lg:h-fit",
+          inspecting ? "mt-6 lg:ml-8 w-full opacity-100 lg:w-80" : "h-0 w-0 ml-0 opacity-0",
         )}
       >
-        <FileInspector
-          selection={selection}
-          directory={trail.at(-1) ?? { name: "Root", size: 0 }}
-          path={trail.map((folder) => folder.name).join("/")}
-          close={() => setInspecting(false)}
-        />
+        <div className="w-80">
+          <FileInspector
+            selection={selection}
+            directory={trail.at(-1) ?? { name: "Root", size: 0 }}
+            path={trail.map((folder) => folder.name).join("/")}
+            close={() => setInspecting(false)}
+          />
+        </div>
       </aside>
       {context && (
         <PopoverMenu
