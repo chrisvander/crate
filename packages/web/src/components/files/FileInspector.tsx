@@ -1,4 +1,4 @@
-import { useEffect, useState } from "preact/hooks"
+import { useState } from "preact/hooks"
 import { Icon as FontAwesomeIcon } from "../Icon"
 import { faGreaterThan, faLessThan, faXmark } from "@fortawesome/free-solid-svg-icons"
 import { FileInspectorFileBody, type InspectorFile } from "./FileInspectorFileBody"
