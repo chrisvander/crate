@@ -14,12 +14,16 @@ export function FileInspector({
   close: () => void
 }) {
   const selectedFiles = selection.length ? selection : directory ? [directory] : []
-  const [fileIndex, setFileIndex] = useState(0)
+  const [fileIndex, _setFileIndex] = useState(0)
   const maxIndex = selectedFiles.length - 1
-  useEffect(() => {
-    if (maxIndex < fileIndex) setFileIndex(maxIndex)
-    if (fileIndex < 0) setFileIndex(0)
-  }, [maxIndex, fileIndex])
+  const setFileIndex: typeof _setFileIndex = (v) => {
+    _setFileIndex((old) => {
+      const result = typeof v === "number" ? v : v(old)
+      if (maxIndex < result) return maxIndex
+      if (result < 0) return 0
+      return result
+    })
+  }
 
   return (
     <>
