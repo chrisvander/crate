@@ -1,8 +1,6 @@
 ---
 import logo from "../assets/crate-logo.svg?url";
 import copyrightNotice from "../content/copyright-notice.md?raw";
-import { Icon } from "./Icon";
-import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 
 interface Props {
   breadcrumbs: { name: string; link: string }[];
@@ -10,26 +8,13 @@ interface Props {
 const { breadcrumbs } = Astro.props;
 ---
 
-<footer class="w-full shrink-0 px-4 pt-12 pb-8 text-center sm:px-6 sm:pt-16">
+<footer class="w-full shrink-0 px-4 pt-8 pb-6 text-center sm:px-6 sm:pt-10">
   <a class="inline-flex items-center gap-2" href="/" aria-label="Crate home">
     <img src={logo} alt="" class="size-9" width="36" height="36" />
     <span class="font-heading text-3xl/10 font-bold tracking-tight text-heading"
       >crate</span
     >
   </a>
-  <p class="mt-2 mb-0 text-sm/6 text-muted">
-    Your files, a more beautiful home.
-  </p>
-  {
-    Astro.url.pathname === "/" && (
-      <a
-        class="primary mt-6 inline-flex min-h-12 items-center justify-center gap-3 rounded-md px-6 font-medium hover:bg-accent-hover"
-        href="/login"
-      >
-        Get started <Icon icon={faArrowRight} />
-      </a>
-    )
-  }
   {
     breadcrumbs.length > 0 && (
       <nav aria-label="Breadcrumb" class="mt-6">
@@ -59,7 +44,7 @@ const { breadcrumbs } = Astro.props;
   }
   <nav
     aria-label="Legal"
-    class="mt-8 flex flex-wrap justify-center gap-x-6 text-xs/6 text-muted"
+    class="mt-5 flex flex-wrap justify-center gap-x-6 text-xs/6 text-muted"
   >
     <a href="/terms-of-use" class="hover:text-heading hover:underline"
       >Terms of Use</a
