@@ -1,6 +1,7 @@
 ---
 export const prerender = true;
 import Layout from "../layouts/Layout.astro";
+import heroCircles from "../assets/hero-circles.svg?url";
 import { Icon } from "../components/Icon";
 import {
   faFolder,
@@ -28,8 +29,15 @@ const features = [
 ---
 
 <Layout>
+  <img
+    src={heroCircles}
+    alt=""
+    width="800"
+    height="760"
+    class="pointer-events-none absolute top-0 right-0 z-0 w-3/4 max-w-3xl select-none opacity-30 sm:w-2/3 sm:opacity-60 lg:opacity-100 dark:opacity-30"
+  />
   <main
-    class="landing-page mx-auto mt-4 mb-12 px-4 sm:mt-8 sm:px-8 lg:px-16 2xl:px-32"
+    class="landing-page relative z-1 mx-auto mt-4 mb-12 px-4 sm:mt-8 sm:px-8 lg:px-16 2xl:px-32"
   >
     <section class="my-24" aria-labelledby="hero-title">
       <h1
@@ -54,8 +62,9 @@ const features = [
         <a
           class="hero-secondary inline-flex min-h-14 items-center text-heading underline decoration-heading/30 underline-offset-4 hover:decoration-heading"
           href="#how-it-works"
-          >How it works <span class="ml-2" aria-hidden="true">↓</span></a
         >
+          How it works <span class="ml-2" aria-hidden="true">↓</span>
+        </a>
       </div>
     </section>
     <section
