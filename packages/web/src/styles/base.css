@@ -1,5 +1,5 @@
 @import url("https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700&display=swap");
-@import "tailwindcss" source("../");
+@import "tailwindcss";
 
 @theme {
   --font-sans: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
@@ -37,8 +37,6 @@
     --form: #e7e5e4;
     --control: #fff;
     @apply  font-sans text-base text-ink;
-  }
-  body {
   }
   button,
   a {
