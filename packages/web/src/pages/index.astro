@@ -1,40 +1,86 @@
 ---
-export const prerender = true
+export const prerender = true;
 import Layout from "../layouts/Layout.astro";
 import { HeroBackdrop } from "../components/HeroBackdrop";
+import { Icon } from "../components/Icon";
+import {
+  faFolderOpen,
+  faUser,
+  faServer,
+} from "@fortawesome/free-solid-svg-icons";
+
+const features = [
+  {
+    icon: faFolderOpen,
+    title: "Everything in its place.",
+    text: "Upload your files and organize them into folders. Keep your documents, photos, and projects together.",
+  },
+  {
+    icon: faUser,
+    title: "Already your account.",
+    text: "Sign in with your Atmosphere handle and approve access through your provider.",
+  },
+  {
+    icon: faServer,
+    title: "Stored with your provider.",
+    text: "Your files live in a private Space on your account’s data server. Your provider must support private Spaces.",
+  },
+];
 ---
 
 <Layout>
-  <div class="landing-page flex min-h-176 flex-col [&_.site-header]:w-full">
+  <main
+    class="landing-page mx-auto mt-4 mb-12 max-w-screen-2xl px-4 sm:mt-8 sm:px-8 lg:px-16 2xl:px-32"
+  >
     <section
-      class="hero-frame relative z-1 flex min-h-max flex-1 overflow-hidden rounded-[50px] [-webkit-mask-image:-webkit-radial-gradient(white,black)] sm:m-16 2xl:mx-32"
+      class="hero-frame relative z-1 overflow-hidden rounded-3xl [-webkit-mask-image:-webkit-radial-gradient(white,black)] sm:rounded-[50px]"
+      aria-labelledby="hero-title"
     >
       <HeroBackdrop client:load />
       <div
-        class="hero-content flex w-full flex-col justify-center bg-[#ffedd533] p-8 backdrop-blur-lg lg:p-16 dark:bg-[#1c191766]"
+        class="hero-content bg-[#ffedd533] px-6 py-12 backdrop-blur-lg sm:p-12 lg:p-16 dark:bg-[#1c191766]"
       >
         <h1
-          class="font-sans text-4xl/10 sm:text-5xl/12 md:text-7xl/18 xl:text-8xl/24"
+          id="hero-title"
+          class="mb-6 max-w-4xl font-sans text-5xl/13 tracking-tight sm:text-6xl/16 lg:text-7xl/19 xl:text-8xl/24"
         >
-          <span class="font-black text-[#ea580c] dark:text-[#f97316]">
-            Personal
-          </span> cloud storage.
+          <span class="font-black text-[#ea580c] dark:text-[#f97316]"
+            >Personal</span
+          ><br />cloud storage.
         </h1>
-        <p class="sm:max-w-2xl sm:text-2xl/8 lg:max-w-5xl lg:text-4xl/10">
-          Store your files wherever your Atmosphere account is. Access them from any device,
-          anywhere in the world. Your data, finally under your control.
+        <p class="max-w-2xl text-lg/8 text-heading sm:text-2xl/9">
+          Store your files wherever your Atmosphere account is. Access them from
+          any device, anywhere in the world. Your data, finally under your control.
         </p>
-        <div class="hero-actions mt-12 flex gap-8">
+        <div
+          class="hero-actions mt-8 flex flex-wrap items-center gap-6 sm:mt-10 sm:gap-8"
+        >
           <a
-            class="hero-primary flex h-16 w-40 items-center justify-center rounded-md border border-transparent bg-accent font-medium text-white"
-            href="/login">Log in</a
+            class="hero-primary primary inline-flex min-h-14 items-center justify-center rounded-md px-8 font-medium hover:bg-accent-hover"
+            href="/login">Get started</a
           >
           <a
-            class="hero-secondary flex h-16 w-40 items-center justify-center rounded-md border border-transparent bg-[#78716c] font-medium text-[#f3f4f6]"
-            href="#">Learn more</a
+            class="hero-secondary inline-flex min-h-14 items-center text-heading underline decoration-heading/30 underline-offset-4 hover:decoration-heading"
+            href="#how-it-works"
+            >How it works <span class="ml-2" aria-hidden="true">↓</span></a
           >
         </div>
       </div>
     </section>
-  </div>
+    <section
+      id="how-it-works"
+      class="grid scroll-mt-8 gap-8 px-2 pt-10 sm:px-6 sm:pt-12 lg:grid-cols-3 lg:gap-12"
+      aria-label="How Crate works"
+    >
+      {
+        features.map(({ icon, title, text }) => (
+          <article>
+            <Icon icon={icon} className="mb-4 text-2xl text-accent" />
+            <h2 class="mt-0 text-xl/7 font-semibold lg:text-xl/7">{title}</h2>
+            <p class="mb-0 text-base/7 text-subheading">{text}</p>
+          </article>
+        ))
+      }
+    </section>
+  </main>
 </Layout>
