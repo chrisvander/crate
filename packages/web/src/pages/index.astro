@@ -3,14 +3,14 @@ export const prerender = true;
 import Layout from "../layouts/Layout.astro";
 import { Icon } from "../components/Icon";
 import {
-  faFolderOpen,
+  faFolder,
   faUser,
-  faServer,
-} from "@fortawesome/free-solid-svg-icons";
+  faHardDrive,
+} from "@fortawesome/free-regular-svg-icons";
 
 const features = [
   {
-    icon: faFolderOpen,
+    icon: faFolder,
     title: "Everything in its place.",
     text: "Upload your files and organize them into folders. Keep your documents, photos, and projects together.",
   },
@@ -20,7 +20,7 @@ const features = [
     text: "Sign in with your Atmosphere handle and approve access through your provider.",
   },
   {
-    icon: faServer,
+    icon: faHardDrive,
     title: "Stored with your provider.",
     text: "Your files live in a private Space on your account’s data server. Your provider must support private Spaces.",
   },
@@ -29,12 +29,9 @@ const features = [
 
 <Layout>
   <main
-    class="landing-page mx-auto mt-4 mb-12 max-w-screen-2xl px-4 sm:mt-8 sm:px-8 lg:px-16 2xl:px-32"
+    class="landing-page mx-auto mt-4 mb-12 px-4 sm:mt-8 sm:px-8 lg:px-16 2xl:px-32"
   >
-    <section
-      class="my-24"
-      aria-labelledby="hero-title"
-    >
+    <section class="my-24" aria-labelledby="hero-title">
       <h1
         id="hero-title"
         class="mb-6 max-w-4xl font-sans text-5xl/13 tracking-tight sm:text-6xl/16 lg:text-7xl/19 xl:text-8xl/24"
@@ -63,13 +60,18 @@ const features = [
     </section>
     <section
       id="how-it-works"
-      class="grid scroll-mt-8 gap-8 px-2 pt-10 sm:px-6 sm:pt-12 lg:grid-cols-3 lg:gap-12"
+      class="grid scroll-mt-8 gap-8 pt-10 sm:pt-12 lg:grid-cols-3 lg:gap-12"
       aria-label="How Crate works"
     >
       {
         features.map(({ icon, title, text }) => (
           <article>
-            <Icon icon={icon} className="mb-4 text-2xl text-accent" />
+            <span
+              class="mb-4 inline-flex size-13 items-center justify-center rounded-2xl bg-accent/10 text-accent"
+              aria-hidden="true"
+            >
+              <Icon icon={icon} className="text-2xl" />
+            </span>
             <h2 class="mt-0 text-xl/7 font-semibold lg:text-xl/7">{title}</h2>
             <p class="mb-0 text-base/7 text-subheading">{text}</p>
           </article>

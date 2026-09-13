@@ -17,6 +17,7 @@
     "@atproto/common-web": "0.5.10",
     "@atproto/syntax": "0.7.5",
     "@crate/client": "workspace:*",
+    "@fortawesome/free-regular-svg-icons": "6.7.2",
     "@fortawesome/free-solid-svg-icons": "6.7.2",
     "@tanstack/db": "^0.8.7",
     "@tanstack/query-core": "^5.102.8",
