@@ -18,7 +18,7 @@ const { title, navigation = true } = Astro.props;
     <title>{title ? `${title} · Crate` : "Crate"}</title>
   </head>
   <body>
-    <div class="relative min-h-screen pb-48">
+    <div class="flex min-h-screen flex-col">
       {navigation && <Navigation />}
       <div id="main"><slot /></div>
       <Footer breadcrumbs={title ? [{ name: title, link: Astro.url.pathname }] : []} />

@@ -5,7 +5,7 @@ export default function Button(props: JSX.IntrinsicElements["button"]) {
   return (
     <button
       className={`
-        bg-orange-500 
+        bg-orange-500
         bg-clip-padding
         px-3
         py-1.5
@@ -13,16 +13,18 @@ export default function Button(props: JSX.IntrinsicElements["button"]) {
         font-normal
         rounded
         transition
-        focus:text-stone-700 
-        focus:bg-white 
-        focus:border-blue-600 
-        focus:outline-none 
+        focus:text-stone-700
+        focus:bg-white
+        focus:border-blue-600
+        focus:outline-none
         disabled:bg-stone-300
         dark:disabled:bg-stone-800
         disabled:text-neutral-400
         dark:disabled:text-neutral-600
         hover:shadow-md
         disabled:hover:shadow-none
+        transition-all
+        duration-1500
         ${className}`}
       {...rest}
     >

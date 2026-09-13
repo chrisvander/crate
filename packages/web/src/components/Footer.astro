@@ -1,42 +1,74 @@
 ---
+import logo from "../assets/crate-logo.svg?url";
 import copyrightNotice from "../content/copyright-notice.md?raw";
+import { Icon } from "./Icon";
+import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
+
 interface Props {
   breadcrumbs: { name: string; link: string }[];
 }
 const { breadcrumbs } = Astro.props;
 ---
 
-<div
-  class="w-full bg-orange-50 dark:bg-black p-12 text-slate-500 text-sm dark:text-slate-300 block absolute bottom-0 h-48 px-4 sm:px-6 lg:px-8 2xl:px-24"
->
-  <div class="flex items-center">
-    <a href="/">
-      <span class="font-heading text-3xl font-bold hover:underline">
-        crate
-      </span>
-    </a>
-    {
-      breadcrumbs.map(({ name, link }) => (
-        <span>
-          <span class="font-light inline-block ml-3 mr-3 text-slate-500 text-lg">
-            &gt;
-          </span>
-          <a class="hover:underline" href={link}>
-            {name}
-          </a>
-        </span>
-      ))
-    }
-  </div>
-  <span class="block h-px bg-slate-500 mb-2 mt-2"></span>
-  <div class="flex justify-between">
-    <span>
-      {copyrightNotice.trim()}
-    </span>
-    <span class="space-x-4">
-      <a href="/terms-of-use" class="hover:underline"> Terms of Use </a>
-      <span class="text-slate-500 text-lg">|</span>
-      <a href="/privacy-policy" class="hover:underline"> Privacy Policy </a>
-    </span>
-  </div>
-</div>
+<footer class="w-full shrink-0 px-4 pt-12 pb-8 text-center sm:px-6 sm:pt-16">
+  <a class="inline-flex items-center gap-2" href="/" aria-label="Crate home">
+    <img src={logo} alt="" class="size-9" width="36" height="36" />
+    <span class="font-heading text-3xl/10 font-bold tracking-tight text-heading"
+      >crate</span
+    >
+  </a>
+  <p class="mt-2 mb-0 text-sm/6 text-muted">
+    Your files, a more beautiful home.
+  </p>
+  {
+    Astro.url.pathname === "/" && (
+      <a
+        class="primary mt-6 inline-flex min-h-12 items-center justify-center gap-3 rounded-md px-6 font-medium hover:bg-accent-hover"
+        href="/login"
+      >
+        Get started <Icon icon={faArrowRight} />
+      </a>
+    )
+  }
+  {
+    breadcrumbs.length > 0 && (
+      <nav aria-label="Breadcrumb" class="mt-6">
+        <ol class="flex flex-wrap items-center justify-center gap-2 text-sm text-muted">
+          <li>
+            <a href="/" class="hover:text-heading hover:underline">
+              Home
+            </a>
+          </li>
+          {breadcrumbs.map(({ name, link }, index) => (
+            <li class="flex items-center gap-2">
+              <span aria-hidden="true">/</span>
+              <a
+                href={link}
+                aria-current={
+                  index === breadcrumbs.length - 1 ? "page" : undefined
+                }
+                class="hover:text-heading hover:underline"
+              >
+                {name}
+              </a>
+            </li>
+          ))}
+        </ol>
+      </nav>
+    )
+  }
+  <nav
+    aria-label="Legal"
+    class="mt-8 flex flex-wrap justify-center gap-x-6 text-xs/6 text-muted"
+  >
+    <a href="/terms-of-use" class="hover:text-heading hover:underline"
+      >Terms of Use</a
+    >
+    <a href="/privacy-policy" class="hover:text-heading hover:underline"
+      >Privacy Policy</a
+    >
+  </nav>
+  <p class="mx-auto mt-2 mb-0 max-w-sm text-xs/5 text-muted">
+    {copyrightNotice.trim()}
+  </p>
+</footer>
