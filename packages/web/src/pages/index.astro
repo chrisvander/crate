@@ -5,28 +5,24 @@ import { HeroBackdrop } from "../components/HeroBackdrop";
 ---
 
 <Layout>
-  <div class="landing-page flex min-h-screen flex-col [&_.site-header]:w-full">
+  <div class="landing-page flex min-h-176 flex-col [&_.site-header]:w-full">
     <section
       class="hero-frame relative z-1 flex min-h-max flex-1 overflow-hidden rounded-[50px] [-webkit-mask-image:-webkit-radial-gradient(white,black)] sm:m-16 2xl:mx-32"
     >
       <HeroBackdrop client:load />
       <div
-        class="hero-content flex w-full flex-col justify-center bg-[#ffedd599] p-8 backdrop-blur-[16px] lg:p-16 dark:bg-[#1c191799]"
+        class="hero-content flex w-full flex-col justify-center bg-[#ffedd533] p-8 backdrop-blur-lg lg:p-16 dark:bg-[#1c191766]"
       >
         <h1
           class="font-sans text-4xl/10 sm:text-5xl/12 md:text-7xl/18 xl:text-8xl/24"
         >
-          Cloud storage, <span
-            class="font-black text-[#ea580c] dark:text-[#f97316]"
-            >reimagined.</span
-          >
+          <span class="font-black text-[#ea580c] dark:text-[#f97316]">
+            Personal
+          </span> cloud storage.
         </h1>
         <p class="sm:max-w-2xl sm:text-2xl/8 lg:max-w-5xl lg:text-4xl/10">
-          Store your files securely, with crypographically-verified guarantees
-          on data accessibility. Access your files on all your devices, from
-          anywhere in the world. Store as much data as you want. Get 1 TB of
-          storage for just
-          <span class="font-bold"> $10/month</span>.
+          Store your files wherever your Atmosphere account is. Access them from any device,
+          anywhere in the world. Your data, finally under your control.
         </p>
         <div class="hero-actions mt-12 flex gap-8">
           <a
