@@ -3,7 +3,8 @@ import { faCopy } from "@fortawesome/free-solid-svg-icons"
 import type { FileEntry } from "../../lib/api"
 import formatFileSize from "../../utils/formatFileSize"
 
-export type InspectorFile = Pick<FileEntry, "name" | "size"> & { revision?: string }
+export type InspectorFile = Pick<FileEntry, "name" | "size"> &
+  Partial<Pick<FileEntry, "revision" | "uri">>
 export type FileInspectorBodyProps = { file: InspectorFile; path?: string }
 export function FileInspectorFileBody({ file, path = "" }: FileInspectorBodyProps) {
   const { name, revision: cid } = file
@@ -13,6 +14,7 @@ export function FileInspectorFileBody({ file, path = "" }: FileInspectorBodyProp
   if (file.size) rows.push(["Size", formatFileSize(file.size)])
   if (name && name.includes(".")) rows.push(["Extension", name.split(".", 2)[1]])
   if (cid) rows.push(["CID", cid, "text-xs font-mono break-all", true])
+  if (file.uri) rows.push(["AT URI", file.uri, "text-xs font-mono break-all", true])
 
   return (
     <div className="p-2 text-sm">
