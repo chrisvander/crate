@@ -3,7 +3,8 @@ import type { FileEntry } from "./api"
 
 export const sortOptions = ["Name", "Kind", "Created", "Modified", "Size"] as const
 export type Sort = (typeof sortOptions)[number]
-export type View = "list" | "grid"
+export const viewOptions = ["list", "grid"] as const
+export type View = (typeof viewOptions)[number]
 
 const numericLocale = new Intl.Locale(new Intl.Collator().resolvedOptions().locale, {
   numeric: true,

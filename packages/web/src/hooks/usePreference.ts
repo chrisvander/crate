@@ -1,20 +1,14 @@
-import { useState } from "preact/hooks"
+import { useEffect, useState } from "preact/hooks"
 
 export function usePreference<T extends string>(key: string, options: readonly T[], fallback: T) {
-  const [value, setValue] = useState<T>(() => {
-    try {
-      return options.find((value) => value === localStorage.getItem(key)) ?? fallback
-    } catch {
-      return fallback
-    }
-  })
+  const [value, setValue] = useState<T>(fallback)
+  // Restore once after hydration so the first client render matches the server.
+  useEffect(() => {
+    setValue(options.find((value) => value === localStorage.getItem(key)) ?? fallback)
+  }, [options, fallback, key])
   const update = (next: T) => {
     setValue(next)
-    try {
-      localStorage.setItem(key, next)
-    } catch {
-      /* Preferences remain usable without storage. */
-    }
+    localStorage.setItem(key, next)
   }
   return [value, update] as const
 }

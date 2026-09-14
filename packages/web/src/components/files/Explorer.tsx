@@ -4,7 +4,7 @@ import { QueryClient } from "@tanstack/query-core"
 import { twJoin } from "tailwind-merge"
 import { createFileActions, filesCollection } from "../../lib/actions"
 import { usePreference } from "../../hooks/usePreference"
-import { selectedEntries, sortOptions, fileQuery, type View } from "../../lib/files"
+import { selectedEntries, sortOptions, fileQuery, viewOptions } from "../../lib/files"
 import { type FileEntry } from "../../lib/api"
 import { FileList } from "./FileList"
 import { Toolbar } from "./Toolbar"
@@ -37,7 +37,7 @@ export function ExplorerBody({ did, spaceUri }: { did: string; spaceUri: string 
   const [search, setSearch] = useState("")
   const [descending, setDescending] = useState(false)
   const [sort, setSort] = usePreference("crate.sort", sortOptions, "Name")
-  const [view, setView] = usePreference<View>("crate.view", ["list", "grid"], "list")
+  const [view, setView] = usePreference("crate.view", viewOptions, "list")
   const [dialog, setDialog] = useState<NameAction | null>(null)
   const [inspecting, setInspecting] = useState(false)
   const [context, setContext] = useState<Anchor | null>(null)
