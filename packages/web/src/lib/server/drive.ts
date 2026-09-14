@@ -69,9 +69,14 @@ export class DriveError extends Error {
 export function personalSpace(did: string) {
   return { uri: `at://${did}/space/${SPACE}/self`, authorityDid: did, type: SPACE, key: "self" }
 }
-function parse<T>(schema: z.ZodType<T>, value: unknown): T {
+function parse<T>(schema: z.ZodType<T>, value: unknown, context = "record"): T {
   const result = schema.safeParse(value)
-  if (!result.success) throw new DriveError(502, "The PDS returned a malformed record.")
+  if (!result.success) {
+    const details = result.error.issues
+      .map((issue) => `${issue.path.join(".") || "response"}: ${issue.message}`)
+      .join("; ")
+    throw new DriveError(502, `The PDS returned malformed ${context} (${details}).`)
+  }
   return result.data
 }
 export async function responseData(response: Response): Promise<unknown> {
@@ -118,7 +123,6 @@ export function createDrive(fetch: PdsFetch, did: string) {
       await query("com.atproto.space.getRecord", { ...params, collection, rkey }),
     )
   const get = async (id: string): Promise<StoredFile> => {
-    idSchema.parse(id)
     const data = await getRecord(FILE, id)
     return { id, revision: data.cid, record: parse(recordSchema, data.value) }
   }
@@ -204,14 +208,17 @@ export function createDrive(fetch: PdsFetch, did: string) {
       const info = parse(
         z.object({
           uri: z.string(),
-          policy: z.object({ $type: z.string() }),
+          readPolicy: z.object({ $type: z.string() }),
+          writePolicy: z.object({ $type: z.string() }),
           appAccess: z.object({ $type: z.string() }),
         }),
         data,
+        "space information",
       )
       if (
         info.uri !== space.uri ||
-        info.policy.$type !== "com.atproto.simplespace.defs#memberListPolicy" ||
+        info.readPolicy.$type !== "com.atproto.simplespace.defs#memberListPolicy" ||
+        info.writePolicy.$type !== "com.atproto.simplespace.defs#memberListPolicy" ||
         info.appAccess.$type !== "com.atproto.simplespace.defs#open"
       )
         throw new DriveError(
@@ -225,7 +232,8 @@ export function createDrive(fetch: PdsFetch, did: string) {
       await procedure("com.atproto.simplespace.createSpace", {
         type: SPACE,
         skey: "self",
-        policy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+        readPolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+        writePolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
         appAccess: { $type: "com.atproto.simplespace.defs#open" },
       })
     } catch (error) {
@@ -276,12 +284,12 @@ export function createDrive(fetch: PdsFetch, did: string) {
       throw new DriveError(400, "Moving existing files is not supported.")
     if (JSON.stringify(next) === JSON.stringify(current.record)) return entry(current)
     if (!next.trashedAt) await parent(next.parentId, current.id)
-    next = recordSchema.parse({
+    next = {
       ...next,
       updatedAt: new Date(
         Math.max(Date.now(), Date.parse(current.record.updatedAt) + 1),
       ).toISOString(),
-    })
+    }
     // Creating the snapshot atomically makes concurrent writers of the same revision conflict.
     const writes = [
       write("create", VERSION, `${current.id}.${current.revision}`, {
@@ -314,7 +322,6 @@ export function createDrive(fetch: PdsFetch, did: string) {
       throw new DriveError(502, "File bytes do not match the PDS blob reference.")
   }
   const uploadBlob = async (file: Blob) => {
-    if (file.size > MAX_BYTES) throw new DriveError(413, "The file is too large.")
     const bytes = new Uint8Array(await file.arrayBuffer())
     const { blob } = parse(
       z.object({ blob: blobSchema }),
@@ -330,11 +337,10 @@ export function createDrive(fetch: PdsFetch, did: string) {
     return blob
   }
   const create = async (name: string, kind: FileEntry["kind"], parentId?: string, file?: Blob) => {
-    nameSchema.parse(name)
     await parent(parentId)
     await ensureSpace()
     const now = new Date().toISOString()
-    const record = recordSchema.parse({
+    const record: FileRecord = {
       $type: FILE,
       name,
       parentId,
@@ -342,7 +348,7 @@ export function createDrive(fetch: PdsFetch, did: string) {
       createdAt: now,
       updatedAt: now,
       blob: kind === "file" ? await uploadBlob(file ?? new Blob([])) : undefined,
-    })
+    }
     const id = TID.nextStr()
     await apply([await claim(id, record), write("create", FILE, id, record)])
     return entry(await get(id))
@@ -384,14 +390,14 @@ export function createDrive(fetch: PdsFetch, did: string) {
         if (writes.length >= 200) throw new DriveError(413, "This operation is too large.")
         const copyId = mapping.get(file.id)!,
           now = new Date().toISOString()
-        const record = recordSchema.parse({
+        const record: FileRecord = {
           ...file.record,
           name: file.id === id ? name : file.record.name,
           parentId: file.id === id ? parentId : mapping.get(file.record.parentId!),
           createdAt: now,
           updatedAt: now,
           trashedAt: undefined,
-        })
+        }
         writes.push(await claim(copyId, record), write("create", FILE, copyId, record))
         for (const child of files.filter(
           (child) => child.record.parentId === file.id && !child.record.trashedAt,

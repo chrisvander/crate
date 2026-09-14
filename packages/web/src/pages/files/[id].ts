@@ -1,4 +1,5 @@
 import type { APIRoute } from "astro"
+import { create as contentDisposition } from "content-disposition"
 import { requireDrive } from "../../actions"
 import { DriveError, idSchema, byteRange } from "../../lib/server/drive"
 
@@ -25,7 +26,10 @@ export const GET: APIRoute = async (context) => {
         ...(range ? { "Content-Range": `bytes ${range[0]}-${range[1] - 1}/${bytes.length}` } : {}),
         "Content-Type": mimeType,
         "Content-Length": String(body.length),
-        "Content-Disposition": `${context.url.searchParams.has("download") ? "attachment" : "inline"}; filename="download"; filename*=UTF-8''${encodeURIComponent(name).replace(/['()*]/g, (char) => `%${char.charCodeAt(0).toString(16)}`)}`,
+        "Content-Disposition": contentDisposition(name, {
+          type: context.url.searchParams.has("download") ? "attachment" : "inline",
+          fallback: "download",
+        }),
         "Cache-Control": "private, no-store",
         "X-Content-Type-Options": "nosniff",
       },

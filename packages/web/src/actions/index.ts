@@ -8,6 +8,7 @@ import {
   nameSchema,
   MAX_BYTES,
 } from "../lib/server/drive"
+import type { FileEntry } from "../lib/api"
 import { restoreOrder } from "../lib/restore"
 
 export async function requireDrive(context: Pick<ActionAPIContext, "locals" | "request">) {
@@ -18,9 +19,30 @@ export async function requireDrive(context: Pick<ActionAPIContext, "locals" | "r
     did,
   )
 }
-async function run<T>(operation: () => Promise<T>): Promise<T> {
+const fileEntrySchema: z.ZodType<FileEntry> = z.object({
+  id: idSchema,
+  revision: cidSchema,
+  uri: z.string().min(1),
+  name: nameSchema,
+  parentId: idSchema.optional(),
+  kind: z.enum(["file", "directory"]),
+  createdAt: z.iso.datetime({ offset: true }),
+  updatedAt: z.iso.datetime({ offset: true }),
+  trashedAt: z.iso.datetime({ offset: true }).optional(),
+  size: z.number().int().min(0).max(MAX_BYTES),
+  blob: z
+    .object({
+      cid: cidSchema,
+      mimeType: z.string().min(1),
+      size: z.number().int().min(0).max(MAX_BYTES),
+    })
+    .optional(),
+})
+async function run<T>(output: z.ZodType<T>, operation: () => Promise<T>): Promise<T> {
   try {
-    return await operation()
+    const result = output.safeParse(await operation())
+    if (!result.success) throw new DriveError(502, "The drive returned malformed output.")
+    return result.data
   } catch (error) {
     if (error instanceof DriveError)
       throw new ActionError({
@@ -35,42 +57,55 @@ const destination = { name: nameSchema, parentId: idSchema.optional() }
 const fileInput = z
   .instanceof(File)
   .refine((file) => file.size <= MAX_BYTES, "The file is too large")
+const uploadInput = fileInput.refine(
+  (file) => nameSchema.safeParse(file.name).success,
+  "Invalid filename",
+)
 export const server = {
   files: {
     list: defineAction({
-      handler: (_, ctx) => run(async () => (await requireDrive(ctx)).list()),
+      handler: (_, ctx) =>
+        run(z.object({ files: z.array(fileEntrySchema) }), async () =>
+          (await requireDrive(ctx)).list(),
+        ),
     }),
     create: defineAction({
       input: z.object({ ...destination, kind: z.enum(["file", "directory"]) }),
       handler: (input, ctx) =>
-        run(async () => (await requireDrive(ctx)).create(input.name, input.kind, input.parentId)),
+        run(fileEntrySchema, async () =>
+          (await requireDrive(ctx)).create(input.name, input.kind, input.parentId),
+        ),
     }),
     rename: defineAction({
       input: revisionInput.extend({ name: nameSchema }),
       handler: (input, ctx) =>
-        run(async () => (await requireDrive(ctx)).rename(input.id, input.revision, input.name)),
+        run(fileEntrySchema, async () =>
+          (await requireDrive(ctx)).rename(input.id, input.revision, input.name),
+        ),
     }),
     duplicate: defineAction({
       input: revisionInput.extend(destination),
       handler: (input, ctx) =>
-        run(async () =>
+        run(fileEntrySchema, async () =>
           (await requireDrive(ctx)).duplicate(input.id, input.revision, input.name, input.parentId),
         ),
     }),
     trash: defineAction({
       input: revisionInput,
       handler: (input, ctx) =>
-        run(async () => (await requireDrive(ctx)).trash(input.id, input.revision)),
+        run(fileEntrySchema, async () => (await requireDrive(ctx)).trash(input.id, input.revision)),
     }),
     restore: defineAction({
       input: revisionInput,
       handler: (input, ctx) =>
-        run(async () => (await requireDrive(ctx)).trash(input.id, input.revision, true)),
+        run(fileEntrySchema, async () =>
+          (await requireDrive(ctx)).trash(input.id, input.revision, true),
+        ),
     }),
     restoreMany: defineAction({
       input: z.array(revisionInput).max(100),
       handler: (input, ctx) =>
-        run(async () => {
+        run(z.void(), async () => {
           const drive = await requireDrive(ctx)
           const files = await Promise.all(
             input.map(async (item) => {
@@ -96,9 +131,9 @@ export const server = {
     }),
     upload: defineAction({
       accept: "form",
-      input: z.object({ file: fileInput, parentId: idSchema.optional() }),
+      input: z.object({ file: uploadInput, parentId: idSchema.optional() }),
       handler: (input, ctx) =>
-        run(async () =>
+        run(fileEntrySchema, async () =>
           (await requireDrive(ctx)).create(input.file.name, "file", input.parentId, input.file),
         ),
     }),
@@ -106,12 +141,14 @@ export const server = {
       accept: "form",
       input: revisionInput.extend({ file: fileInput }),
       handler: (input, ctx) =>
-        run(async () => (await requireDrive(ctx)).replace(input.id, input.revision, input.file)),
+        run(fileEntrySchema, async () =>
+          (await requireDrive(ctx)).replace(input.id, input.revision, input.file),
+        ),
     }),
     restoreVersion: defineAction({
       input: revisionInput.extend({ versionId: z.string().max(512) }),
       handler: (input, ctx) =>
-        run(async () =>
+        run(fileEntrySchema, async () =>
           (await requireDrive(ctx)).restoreVersion(input.id, input.revision, input.versionId),
         ),
     }),

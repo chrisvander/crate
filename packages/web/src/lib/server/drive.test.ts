@@ -21,11 +21,19 @@ function repository() {
       return exists
         ? Response.json({
             uri: `at://${did}/space/network.crate.drive/self`,
-            policy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+            readPolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+            writePolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
             appAccess: { $type: "com.atproto.simplespace.defs#open" },
           })
         : Response.json({ error: "SpaceNotFound" }, { status: 404 })
     if (method === "com.atproto.simplespace.createSpace") {
+      expect(JSON.parse(String(init?.body))).toEqual({
+        type: "network.crate.drive",
+        skey: "self",
+        readPolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+        writePolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+        appAccess: { $type: "com.atproto.simplespace.defs#open" },
+      })
       exists = true
       return Response.json({})
     }
@@ -129,6 +137,73 @@ describe("private drive mutations", () => {
     expect(children.map((child) => child.name)).toEqual(["Child"])
     expect(children[0]?.parentId).toBe(copy.id)
     expect(batches.at(-1)).toHaveLength(4)
+  })
+  it("identifies a missing space policy before uploading any file bytes", async () => {
+    const requests: string[] = []
+    const fetch: PdsFetch = async (path) => {
+      requests.push(new URL(path, "https://pds.test").pathname)
+      return Response.json({
+        uri: `at://${did}/space/network.crate.drive/self`,
+        appAccess: { $type: "com.atproto.simplespace.defs#open" },
+      })
+    }
+    await expect(
+      createDrive(fetch, did).create("test.txt", "file", undefined, new Blob(["hello"])),
+    ).rejects.toMatchObject({
+      status: 502,
+      message: expect.stringContaining("malformed space information (readPolicy:"),
+    })
+    expect(requests).toEqual(["/xrpc/com.atproto.simplespace.getSpace"])
+  })
+  it.each(["readPolicy", "writePolicy"])(
+    "rejects a public %s before uploading bytes",
+    async (policy) => {
+      const requests: string[] = []
+      const fetch: PdsFetch = async (path) => {
+        requests.push(new URL(path, "https://pds.test").pathname)
+        return Response.json({
+          uri: `at://${did}/space/network.crate.drive/self`,
+          readPolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+          writePolicy: { $type: "com.atproto.simplespace.defs#memberListPolicy" },
+          appAccess: { $type: "com.atproto.simplespace.defs#open" },
+          [policy]: { $type: "com.atproto.simplespace.defs#publicPolicy" },
+        })
+      }
+      await expect(
+        createDrive(fetch, did).create("test.txt", "file", undefined, new Blob(["hello"])),
+      ).rejects.toMatchObject({ status: 403 })
+      expect(requests).toEqual(["/xrpc/com.atproto.simplespace.getSpace"])
+    },
+  )
+  it("uploads file bytes and reads back their metadata", async () => {
+    const repo = repository()
+    const content = new Blob(["hello"], { type: "text/plain" })
+    const blobCid = CID.createV1(
+      0x55,
+      await sha256.digest(new Uint8Array(await content.arrayBuffer())),
+    ).toString()
+    const blob = {
+      $type: "blob",
+      ref: { $link: blobCid },
+      mimeType: content.type,
+      size: content.size,
+    }
+    const fetch: PdsFetch = async (path, init) => {
+      if (!path.endsWith("uploadBlob")) return repo.fetch(path, init)
+      expect(init?.headers).toEqual({ "Content-Type": "text/plain" })
+      expect(new TextDecoder().decode(init?.body as Uint8Array)).toBe("hello")
+      return Response.json({ blob })
+    }
+    const drive = createDrive(fetch, did)
+    const file = await drive.create("test.txt", "file", undefined, content)
+    expect(file).toMatchObject({
+      name: "test.txt",
+      kind: "file",
+      size: 5,
+      blob: { cid: blobCid, mimeType: "text/plain", size: 5 },
+    })
+    expect(await drive.get(file.id)).toEqual(file)
+    expect((await drive.list()).files).toEqual([file])
   })
   it("rejects mismatched uploaded bytes before creating a file record", async () => {
     const repo = repository()
