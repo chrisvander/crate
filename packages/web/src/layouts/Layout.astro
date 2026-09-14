@@ -2,11 +2,13 @@
 import "../styles/base.css";
 import Footer from "../components/Footer.astro";
 import Navigation from "../components/Navigation.astro";
+import { twMerge } from "tailwind-merge";
 interface Props {
   title?: string;
   navigation?: boolean;
+  class?: string;
 }
-const { title, navigation = true } = Astro.props;
+const { title, navigation = true, class: className } = Astro.props;
 ---
 
 <!doctype html>
@@ -18,7 +20,7 @@ const { title, navigation = true } = Astro.props;
     <title>{title ? `${title} · Crate` : "Crate"}</title>
   </head>
   <body>
-    <div class="flex min-h-screen flex-col">
+    <div class={twMerge("flex min-h-screen flex-col", className)}>
       {navigation && <Navigation />}
       <div id="main"><slot /></div>
       <Footer breadcrumbs={title ? [{ name: title, link: Astro.url.pathname }] : []} />
