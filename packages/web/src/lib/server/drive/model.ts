@@ -1,6 +1,6 @@
 import { z } from "astro/zod"
 import { isValidTid } from "@atproto/syntax"
-import { CID } from "multiformats/cid"
+import { parseCidSafe } from "@atproto/lex-data"
 
 export const FILE = "network.crate.file"
 export const VERSION = "network.crate.fileVersion"
@@ -8,14 +8,7 @@ export const NAME = "network.crate.fileName"
 export const SPACE = "network.crate.drive"
 export const MAX_BYTES = 1_073_741_824
 export const idSchema = z.string().refine(isValidTid, "Invalid file ID")
-export const cidSchema = z.string().refine((value) => {
-  try {
-    CID.parse(value)
-    return true
-  } catch {
-    return false
-  }
-}, "Invalid CID")
+export const cidSchema = z.string().refine((value) => parseCidSafe(value) !== null, "Invalid CID")
 export const nameSchema = z
   .string()
   .min(1)

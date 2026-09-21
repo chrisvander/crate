@@ -1,18 +1,16 @@
 import { z } from "astro/zod"
-import { CID } from "multiformats/cid"
+import { parseCid, isCidForBytes, RAW_DATA_CODEC, SHA256_HASH_CODE } from "@atproto/lex-data"
 import { blobSchema, parse, DriveError } from "./model"
 import { responseData, queryPath, type DriveContext } from "./pds"
 import { getFile, requireActive, requireParent } from "./files"
 
 export async function verify(blob: z.infer<typeof blobSchema>, bytes: Uint8Array<ArrayBuffer>) {
-  const cid = CID.parse(blob.ref.$link)
-  const digest = new Uint8Array(await crypto.subtle.digest("SHA-256", bytes))
+  const cid = parseCid(blob.ref.$link)
   if (
     blob.size !== bytes.length ||
-    cid.code !== 0x55 ||
-    cid.multihash.code !== 0x12 ||
-    digest.length !== cid.multihash.digest.length ||
-    digest.some((b, i) => b !== cid.multihash.digest[i])
+    cid.code !== RAW_DATA_CODEC ||
+    cid.multihash.code !== SHA256_HASH_CODE ||
+    !(await isCidForBytes(cid, bytes))
   )
     throw new DriveError(502, "File bytes do not match the PDS blob reference.")
 }

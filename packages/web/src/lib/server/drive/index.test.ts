@@ -1,16 +1,13 @@
 import { describe, expect, it } from "vitest"
-import { CID } from "multiformats/cid"
-import { sha256 } from "multiformats/hashes/sha2"
+import { cidForRawBytes } from "@atproto/lex-data"
 import { createDrive } from "./index"
 import { FILE, NAME, VERSION, type PdsFetch } from "./model"
 import { byteRange } from "./content"
 
 const did = "did:plc:test"
-const cid = async (value: unknown) =>
-  CID.createV1(
-    0x55,
-    await sha256.digest(new TextEncoder().encode(JSON.stringify(value))),
-  ).toString()
+const getCid = async (value: unknown) =>
+  (await cidForRawBytes(new TextEncoder().encode(JSON.stringify(value)))).toString()
+
 function repository() {
   const records = new Map<string, { cid: string; value: Record<string, unknown> }>()
   const batches: unknown[][] = []
@@ -60,7 +57,7 @@ function repository() {
             { status: 409 },
           )
         if (write.$type.endsWith("#delete")) next.delete(key)
-        else next.set(key, { cid: await cid(write.value), value: write.value })
+        else next.set(key, { cid: await getCid(write.value), value: write.value })
       }
       records.clear()
       for (const [key, value] of next) records.set(key, value)
@@ -180,10 +177,7 @@ describe("private drive mutations", () => {
   it("uploads file bytes and reads back their metadata", async () => {
     const repo = repository()
     const content = new Blob(["hello"], { type: "text/plain" })
-    const blobCid = CID.createV1(
-      0x55,
-      await sha256.digest(new Uint8Array(await content.arrayBuffer())),
-    ).toString()
+    const blobCid = (await cidForRawBytes(new Uint8Array(await content.arrayBuffer()))).toString()
     const blob = {
       $type: "blob",
       ref: { $link: blobCid },
@@ -214,7 +208,7 @@ describe("private drive mutations", () => {
         ? Response.json({
             blob: {
               $type: "blob",
-              ref: { $link: await cid("wrong") },
+              ref: { $link: await getCid("wrong") },
               mimeType: "text/plain",
               size: 5,
             },
