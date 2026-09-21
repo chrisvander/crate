@@ -1,13 +1,7 @@
+import { createDrive } from "../lib/server/drive"
 import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 import { z } from "astro/zod"
-import {
-  createDrive,
-  DriveError,
-  idSchema,
-  cidSchema,
-  nameSchema,
-  MAX_BYTES,
-} from "../lib/server/drive"
+import { DriveError, idSchema, cidSchema, nameSchema, MAX_BYTES } from "../lib/server/drive/model"
 import type { FileEntry } from "../lib/api"
 import { restoreOrder } from "../lib/restore"
 

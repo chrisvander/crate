@@ -1,7 +1,8 @@
 import type { APIRoute } from "astro"
 import { create as contentDisposition } from "content-disposition"
 import { requireDrive } from "../../actions"
-import { DriveError, idSchema, byteRange } from "../../lib/server/drive"
+import { DriveError, idSchema } from "../../lib/server/drive/model"
+import { byteRange } from "../../lib/server/drive/content"
 
 export const GET: APIRoute = async (context) => {
   const id = idSchema.safeParse(context.params.id)

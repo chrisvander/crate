@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest"
 import { CID } from "multiformats/cid"
 import { sha256 } from "multiformats/hashes/sha2"
-import { byteRange, createDrive, FILE, NAME, VERSION, type PdsFetch } from "./drive"
+import { createDrive } from "./index"
+import { FILE, NAME, VERSION, type PdsFetch } from "./model"
+import { byteRange } from "./content"
 
 const did = "did:plc:test"
 const cid = async (value: unknown) =>
