@@ -3,6 +3,7 @@ import type Anchor from "../../models/Anchor"
 import { useEffect, useRef, useState } from "preact/hooks"
 import type { JSX } from "preact"
 import { createPortal } from "preact/compat"
+import { twJoin } from "tailwind-merge"
 
 export type SelectionOptions = {
   name: string
@@ -78,9 +79,10 @@ export function PopoverMenu({
   return createPortal(
     <div
       ref={divRef}
-      className={`popover-menu flex flex-col p-1 z-50 transition-all duration-150 shadow-md text-sm dark:border-neutral-800 rounded-md fixed w-48 backdrop-blur-lg bg-white/40 dark:bg-neutral-900/50 select-none ${
-        initialMenuScale ? "opacity-100" : "opacity-0 -translate-x-1/4 -translate-y-1/4 scale-50"
-      }`}
+      className={twJoin(
+        "popover-menu flex flex-col p-1 z-50 transition-[scale,opacity] origin-top-left duration-100 shadow-md text-sm dark:border-neutral-800 rounded-md fixed w-48 backdrop-blur-lg bg-white/40 dark:bg-neutral-900/50 select-none",
+        initialMenuScale ? "opacity-100" : "opacity-0 scale-90",
+      )}
       style={{ left, top }}
       onContextMenu={(event) => {
         event.preventDefault()

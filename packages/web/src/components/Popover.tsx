@@ -1,6 +1,7 @@
 import { createPortal } from "preact/compat"
 import { useEffect, useState } from "preact/hooks"
 import type { ComponentChildren } from "preact"
+import { twJoin } from "tailwind-merge"
 import Button from "./Button"
 
 export function PopoverButtonRow({ actions }: { actions: [string, () => void, boolean?][] }) {
@@ -12,7 +13,7 @@ export function PopoverButtonRow({ actions }: { actions: [string, () => void, bo
           type="button"
           onClick={action}
           disabled={disabled}
-          className={index === 0 ? "" : "bg-slate-400"}
+          className={twJoin(index !== 0 && "bg-slate-400")}
         >
           {title}
         </Button>
@@ -25,10 +26,18 @@ export function Popover({ children }: { children: ComponentChildren }) {
   useEffect(() => setShownState(true), [])
   return createPortal(
     <div
-      className={`fixed inset-0 z-60 flex items-center justify-center transition-all duration-300 ${shownState ? "backdrop-blur-md backdrop-brightness-75" : "backdrop-blur-none backdrop-brightness-100"}`}
+      className={twJoin(
+        "fixed inset-0 z-60 flex items-center justify-center transition-all duration-300",
+        shownState
+          ? "backdrop-blur-md backdrop-brightness-75"
+          : "backdrop-blur-none backdrop-brightness-100",
+      )}
     >
       <div
-        className={`popover max-w-[calc(100vw-2rem)] rounded-md bg-orange-100 text-black shadow-md transition-all duration-300 dark:bg-stone-900 dark:text-cyan-50 ${shownState ? "scale-100 opacity-100" : "scale-50 opacity-0"}`}
+        className={twJoin(
+          "popover max-w-[calc(100vw-2rem)] rounded-md bg-orange-100 text-black shadow-md transition-[scale,opacity] duration-300 dark:bg-stone-900 dark:text-cyan-50",
+          shownState ? "scale-100 opacity-100" : "scale-50 opacity-0",
+        )}
       >
         {children}
       </div>
