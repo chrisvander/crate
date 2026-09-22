@@ -1,4 +1,5 @@
 {
+  "color-space-for-untagged-svg-colors" : "display-p3",
   "fill" : {
     "automatic-gradient" : "srgb:0.96078,0.94118,0.90980,1.00000"
   },
@@ -9,7 +10,9 @@
       "hidden" : false,
       "layers" : [
         {
+          "fill" : "none",
           "glass" : true,
+          "hidden" : false,
           "image-name" : "Top.svg",
           "name" : "Top",
           "opacity" : 0.9,
