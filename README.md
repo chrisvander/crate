@@ -28,18 +28,25 @@ it does not deploy them.
 
 ## Protocol and web types
 
-Rust record definitions in `packages/protocol` generate root
-`lexicons/network/crate`. Rust 1.95 or newer is required for protocol generation,
-tests, and the complete check suite. Web types are inferred from the action
-output schema in `packages/web/src/lib/api.ts`.
+The JSON files in `lexicons/network/crate` are the source of truth. The official
+`@atproto/lex` generator produces TypeScript models and validators in
+`packages/protocol`; a pinned `swift-atproto` generator produces the `CrateModels`
+Swift package in `packages/swift-models`. Generated files are checked in.
+Web action output types remain inferred from `packages/web/src/lib/api.ts`.
+
+Bun is enough to work on the web app. Regenerating both model packages and running
+the full check suite also requires Swift 6.4 with XCTest (Xcode on macOS).
+The Swift package supports macOS 14 and iOS 17 or newer.
 
 ```sh
-just generate-lexicons
-just check-contracts
+just generate          # JSON -> TypeScript + Swift
+just validate-lexicons # Validate JSON without Swift
+just check-contracts   # Regenerate into a temp directory and detect drift
+just test-swift
 ```
 
-Publish the generated schemas with `just publish-lexicons` after signing into
-Goat as the schema publisher. This requires Goat and jq, regenerates the Lexicons,
+Publish the authored schemas with `just publish-lexicons` after signing into
+Goat as the schema publisher. This requires Goat and jq, validates the Lexicons,
 and updates their public records. Use `just publish-lexicons create` for first
 publication. It uses Goat's generic record command with `--no-validate` because
 `goat lex publish` does not yet support the alpha Space schema.

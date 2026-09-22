@@ -1,11 +1,11 @@
 import { z } from "astro/zod"
-import { parseCid, isCidForBytes, RAW_DATA_CODEC, SHA256_HASH_CODE } from "@atproto/lex-data"
+import { isCidForBytes, RAW_DATA_CODEC, SHA256_HASH_CODE } from "@atproto/lex-data"
 import { blobSchema, parse, DriveError } from "./model"
 import { responseData, queryPath, type DriveContext } from "./pds"
 import { getFile, requireActive, requireParent } from "./files"
 
 export async function verify(blob: z.infer<typeof blobSchema>, bytes: Uint8Array<ArrayBuffer>) {
-  const cid = parseCid(blob.ref.$link)
+  const cid = blob.ref
   if (
     blob.size !== bytes.length ||
     cid.code !== RAW_DATA_CODEC ||
@@ -38,7 +38,7 @@ export async function download(context: DriveContext, id: string) {
   const blob = file.record.blob
   if (!blob) throw new DriveError(400, "Folders cannot be downloaded.")
   const response = await context.fetch(
-    queryPath("com.atproto.space.getBlob", { ...context.params, cid: blob.ref.$link }),
+    queryPath("com.atproto.space.getBlob", { ...context.params, cid: blob.ref.toString() }),
   )
   if (!response.ok) await responseData(response)
   const bytes = new Uint8Array(await response.arrayBuffer())

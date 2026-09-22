@@ -1,26 +1,27 @@
 # Crate protocol
 
-Rust is the source of truth for persisted records. `records.rs` derives ATProto
-Lexicons using Jacquard. Astro action contracts and web types live in
-`packages/web`; this package has no HTTP API or OpenAPI dependency.
+The JSON files under root `lexicons/network/crate` are authoritative. Edit them,
+then run `just generate`. The official `@atproto/lex` generator produces the
+TypeScript models and validators exported by `@crate/lexicons`. Swift models
+live in `packages/swift-models`. Do not edit generated files.
 
-Generated Lexicons live under root `lexicons/network/crate`, following the NSID
-directory structure. They are local artifacts; generating them does not publish
-records, configure DNS, or change a PDS. The space schema is an explicit alpha
-extension and must be supported by the PDS. There is no public-repository fallback.
+The Space declaration is an explicit alpha extension unsupported by the record
+generators. The generation script checks its metadata and collection inventory,
+then passes its three record schemas unchanged to both generators. There is no
+public-repository fallback. Generation never publishes records or changes DNS.
 
 ## Public declaration discovery
 
 OAuth consent resolves the Space declaration even when every collection is named
 explicitly in the requested scope. The alpha's
 [Space schema](https://github.com/bluesky-social/atproto/blob/7cefaccc5307db53d92cda364ff582a2efec0027/packages/lex/lex-document/src/lexicon-document.ts#L644)
-requires a consent-screen `name` and a `key` rule. Crate generates `Crate Drive`
+requires a consent-screen `name` and a `key` rule. Crate declares `Crate Drive`
 and `literal:self`, declaring this Space type's personal `self` key.
 
 Live discovery requires separately authorized publication following the
 [Lexicon publication specification](https://atproto.com/specs/lexicon#lexicon-publication-and-resolution):
 
-1. Choose a stable schema-publisher DID and publish each generated document in
+1. Choose a stable schema-publisher DID and publish each authored document in
    that DID's public repository, collection `com.atproto.lexicon.schema`, with its
    full NSID as the record key. Add `$type: com.atproto.lexicon.schema` to the
    published record without changing the document's `id` or definitions.
@@ -35,7 +36,7 @@ access to drives. Do not substitute a publisher DID into the personal Space URI
 or broaden OAuth scopes to bypass discovery. A local schema file alone is not
 discoverable by a remote PDS.
 
-Before publication, `cargo test --locked -p crate-protocol` checks local declaration
+Before publication, `just validate-lexicons` checks local declaration
 metadata; `dig TXT _lexicon.crate.network` is a read-only DNS preflight. Missing or
 invalid declarations produce the provider's `invalid_scope` error. The alpha
 provider
@@ -55,7 +56,7 @@ blob CID identifies bytes. Neither CID is the stable file ID.
 
 `parentId` points to a stable directory ID in the same drive. It is omitted for
 root entries. Directories have `isDirectory: true` and no blob; files have a modern
-typed blob reference and `isDirectory: false`. The HTTP DTO exposes `kind` and
+typed blob reference and `isDirectory: false`. The action output exposes `kind` and
 derived byte size without duplicating those fields in persisted records.
 
 Names contain no separators, controls, empty/whitespace-only values, `.` or `..`.
@@ -74,8 +75,8 @@ transaction, relying on its atomic commit and create-if-absent semantics:
   cannot create the same snapshot, so the whole transaction fails.
 - `network.crate.fileName`: filename uniqueness claim, keyed by lowercase SHA-256
   of the compact UTF-8 JSON array `[parentId-or-null,name]`, without a final newline.
-  Unicode is encoded directly, not ASCII-escaped. `name_claim_key` is the Rust
-  reference implementation. A create, rename, or restore claims the destination
+  Unicode is encoded directly, not ASCII-escaped. `filenameClaimKey` in the web drive module implements this convention; shared
+  golden values test its UTF-8 encoding. A create, rename, or restore claims the destination
   name in the same transaction; a rename or trash releases the old claim in that
   transaction.
 
@@ -103,7 +104,19 @@ Native direct-PDS clients follow the same record and atomic-write conventions.
 
 ## Verification
 
-`cargo test --locked -p crate-protocol` verifies serialized records against their
-derived Lexicons, declaration metadata, and record boundary rules.
-`just check-contracts` regenerates every Lexicon into a temporary directory and
-compares the file list and contents with the checked-in output.
+`just test` checks generated TypeScript validation, application rules, and Swift
+JSON round trips using the same directory, blob, version, and filename fixtures.
+`just check-contracts` regenerates TypeScript and Swift into a temporary directory
+and compares the file lists and bytes against the checked-in output.
+
+The pinned Swift generator omits record `$type` encoding and checking. A small
+asserted generation fix in `scripts/models/swift.ts` adds both; nested-version
+round trips and invalid-type tests cover it. Remove the fix when upgrading to a
+release that handles record discriminators itself. Swift models check size and
+length constraints during strict decoding. Their `FormatString` values preserve
+wire strings; check `.typed` at the application boundary to validate dates, TIDs,
+and revision CIDs. Use the library's XRPC serialization for writes: a bare
+`JSONEncoder` does not encode blob CIDs as `$link` objects.
+
+Crate-specific filename, hierarchy, and transaction rules still belong at each
+client's application boundary.

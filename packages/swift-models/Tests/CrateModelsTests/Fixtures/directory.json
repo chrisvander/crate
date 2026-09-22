@@ -1,0 +1,7 @@
+{
+  "$type": "network.crate.file",
+  "name": "Documents",
+  "isDirectory": true,
+  "createdAt": "2026-09-05T12:00:00Z",
+  "updatedAt": "2026-09-05T12:00:00Z"
+}

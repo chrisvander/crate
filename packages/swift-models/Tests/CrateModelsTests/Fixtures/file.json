@@ -1,0 +1,16 @@
+{
+  "$type": "network.crate.file",
+  "name": "café.txt",
+  "isDirectory": false,
+  "createdAt": "2026-09-05T12:00:00Z",
+  "updatedAt": "2026-09-05T12:00:00Z",
+  "parentId": "3jzfcijpj2z2a",
+  "blob": {
+    "$type": "blob",
+    "ref": {
+      "$link": "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy"
+    },
+    "mimeType": "text/plain",
+    "size": 0
+  }
+}

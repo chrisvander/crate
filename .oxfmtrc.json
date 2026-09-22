@@ -1,6 +1,11 @@
 {
   "$schema": "./node_modules/oxfmt/configuration_schema.json",
-  "ignorePatterns": ["**/*.astro", "lexicons/**/*.json"],
+  "ignorePatterns": [
+    "**/*.astro",
+    "lexicons/**/*.json",
+    "**/.build/**",
+    "packages/protocol/src/generated/**"
+  ],
   "semi": false,
   "singleQuote": false,
   "sortPackageJson": false,

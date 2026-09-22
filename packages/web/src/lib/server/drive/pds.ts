@@ -1,3 +1,5 @@
+import { lexParse, lexStringify } from "@atproto/lex-json"
+import type { LexValue, LexMap } from "@atproto/lex-data"
 import { z } from "astro/zod"
 import { SPACE, cidSchema, parse, DriveError, type PdsFetch, type Write } from "./model"
 
@@ -12,8 +14,14 @@ export function driveContext(fetch: PdsFetch, did: string) {
 
 export type DriveContext = ReturnType<typeof driveContext>
 
-export async function responseData(response: Response): Promise<unknown> {
-  if (response.ok) return response.json()
+export async function responseData(response: Response): Promise<LexValue> {
+  if (response.ok) {
+    try {
+      return lexParse(await response.text(), { strict: true })
+    } catch {
+      throw new DriveError(502, "The PDS returned malformed JSON or AT Protocol data.")
+    }
+  }
   const body = (await response.json().catch(() => ({}))) as { error?: string; message?: string }
   const status =
     body.error === "RecordAlreadyExists"
@@ -43,12 +51,13 @@ const query = async (
   method: string,
   params: Record<string, string | number | undefined>,
 ) => responseData(await context.fetch(queryPath(method, params)))
-const procedure = async (context: DriveContext, method: string, body: unknown) =>
+
+const procedure = async (context: DriveContext, method: string, body: LexMap) =>
   responseData(
     await context.fetch(`/xrpc/${method}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
+      body: lexStringify(body),
     }),
   )
 
@@ -151,7 +160,7 @@ export async function ensureSpace(context: DriveContext) {
 
 export async function apply(context: DriveContext, writes: Write[]) {
   const body = { ...context.params, writes }
-  if (writes.length > 200 || new TextEncoder().encode(JSON.stringify(body)).length > 1_000_000)
+  if (writes.length > 200 || new TextEncoder().encode(lexStringify(body)).length > 1_000_000)
     throw new DriveError(413, "This operation is too large.")
   await procedure(context, "com.atproto.space.applyWrites", body)
 }

@@ -27,7 +27,9 @@
     "at-astro": "^1.1.1",
     "content-disposition": "^3.0.0",
     "preact": "10.29.8",
-    "tailwind-merge": "^3.6.0"
+    "tailwind-merge": "^3.6.0",
+    "@crate/lexicons": "workspace:*",
+    "@atproto/lex-json": "0.1.6"
   },
   "devDependencies": {
     "@tailwindcss/vite": "4.3.3",

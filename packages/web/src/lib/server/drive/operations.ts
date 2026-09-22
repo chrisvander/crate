@@ -1,12 +1,10 @@
-import { z } from "astro/zod"
+import { currentDatetimeString } from "@atproto/syntax"
 import { TID } from "@atproto/common-web"
 import type { FileEntry } from "../../api"
 import {
   FILE,
   VERSION,
-  idSchema,
-  cidSchema,
-  recordSchema,
+  versionSchema,
   parse,
   DriveError,
   type FileRecord,
@@ -35,7 +33,7 @@ export async function create(
 ) {
   await requireParent(context, parentId)
   await ensureSpace(context)
-  const now = new Date().toISOString()
+  const now = currentDatetimeString()
   const record: FileRecord = {
     $type: FILE,
     name,
@@ -60,7 +58,7 @@ export async function trash(context: DriveContext, id: string, revision: string,
   const file = await getRevision(context, id, revision)
   return commitFile(context, file, {
     ...file.record,
-    trashedAt: restore ? undefined : new Date().toISOString(),
+    trashedAt: restore ? undefined : currentDatetimeString(),
   })
 }
 
@@ -90,7 +88,7 @@ export async function duplicate(
   for (const file of queue) {
     if (writes.length >= 200) throw new DriveError(413, "This operation is too large.")
     const copyId = mapping.get(file.id)!,
-      now = new Date().toISOString()
+      now = currentDatetimeString()
     const record: FileRecord = {
       ...file.record,
       name: file.id === id ? name : file.record.name,
@@ -121,16 +119,7 @@ export async function restoreVersion(
   const current = await getRevision(context, id, revision)
   requireActive(current)
   const data = await getRecord(context, VERSION, versionId)
-  const version = parse(
-    z.object({
-      $type: z.literal(VERSION),
-      fileId: idSchema,
-      revision: cidSchema,
-      capturedAt: z.iso.datetime({ offset: true }),
-      record: recordSchema,
-    }),
-    data.value,
-  )
+  const version = parse(versionSchema, data.value)
   if (version.fileId !== id || versionId !== `${id}.${version.revision}`)
     throw new DriveError(404, "Version not found.")
   if (version.record.isDirectory !== current.record.isDirectory)

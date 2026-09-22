@@ -1,10 +1,11 @@
 import { z } from "astro/zod"
 import { isValidTid } from "@atproto/syntax"
-import { parseCidSafe } from "@atproto/lex-data"
+import { network } from "@crate/lexicons"
+import { isTypedBlobRef, parseCidSafe, type TypedBlobRef } from "@atproto/lex-data"
 
-export const FILE = "network.crate.file"
-export const VERSION = "network.crate.fileVersion"
-export const NAME = "network.crate.fileName"
+export const FILE = network.crate.file.$nsid
+export const VERSION = network.crate.fileVersion.$nsid
+export const NAME = network.crate.fileName.$nsid
 export const SPACE = "network.crate.drive"
 export const MAX_BYTES = 1_073_741_824
 export const idSchema = z.string().refine(isValidTid, "Invalid file ID")
@@ -23,30 +24,35 @@ export const nameSchema = z
       new TextEncoder().encode(value).length <= 1024,
     "Invalid filename",
   )
-export const blobSchema = z.object({
-  $type: z.literal("blob"),
-  ref: z.object({ $link: cidSchema }),
-  mimeType: z.string().min(1),
-  size: z.number().int().min(0).max(MAX_BYTES),
-})
-export const recordSchema = z
-  .object({
-    $type: z.literal(FILE),
-    name: nameSchema,
-    parentId: idSchema.optional(),
-    isDirectory: z.boolean(),
-    createdAt: z.iso.datetime({ offset: true }),
-    updatedAt: z.iso.datetime({ offset: true }),
-    trashedAt: z.iso.datetime({ offset: true }).optional(),
-    blob: blobSchema.optional(),
-  })
-  .refine(
-    (value) => (value.isDirectory ? !value.blob : !!value.blob),
-    "Files require a blob; folders cannot contain one",
+export type FileRecord = Omit<network.crate.file.Main, "blob"> & { blob?: TypedBlobRef }
+export type VersionRecord = Omit<network.crate.fileVersion.Main, "record"> & { record: FileRecord }
+
+function validFileRules(record: network.crate.file.Main): record is FileRecord {
+  return (
+    nameSchema.safeParse(record.name).success &&
+    (record.isDirectory ? !record.blob : isTypedBlobRef(record.blob))
   )
-export type FileRecord = z.infer<typeof recordSchema>
+}
+
+export const recordSchema = z.custom<FileRecord>(
+  (value) => network.crate.file.main.matches(value) && validFileRules(value),
+  "Invalid file record or file/directory blob combination",
+)
+export const versionSchema = z.custom<VersionRecord>(
+  (value) => network.crate.fileVersion.main.matches(value) && validFileRules(value.record),
+  "Invalid version record",
+)
+export const blobSchema = z.custom<TypedBlobRef>(
+  (value) => isTypedBlobRef(value) && value.size <= MAX_BYTES,
+  "Invalid blob reference",
+)
 export type StoredFile = { id: string; revision: string; record: FileRecord }
-export type Write = { $type: string; collection: string; rkey: string; value?: unknown }
+export type Write = {
+  $type: string
+  collection: string
+  rkey: string
+  value?: FileRecord | VersionRecord | network.crate.fileName.Main
+}
 export type PdsFetch = (path: `/${string}`, init?: RequestInit) => Promise<Response>
 export class DriveError extends Error {
   constructor(

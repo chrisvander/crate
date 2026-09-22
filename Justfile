@@ -22,15 +22,17 @@ build: build-web
 build-web:
     bun run --filter @crate/web build
 
-# Generate the persisted-record Lexicons.
-generate: generate-lexicons
+# Generate TypeScript validators/models and Swift models from the Lexicon JSON.
+generate:
+    bun scripts/models/index.ts
+
 publish: publish-lexicons
 
-generate-lexicons:
-    cargo run --locked --quiet -p crate-protocol --bin export-lexicons -- lexicons
+validate-lexicons:
+    bun scripts/models/index.ts --validate
 
-# Publish generated schemas with the signed-in Goat account (use create for first publication).
-publish-lexicons operation="update": generate-lexicons
+# Publish authored schemas with the signed-in Goat account (use create for first publication).
+publish-lexicons operation="update": validate-lexicons
     #!/usr/bin/env bash
     set -euo pipefail
     case "$1" in create|update) ;; *) echo 'Expected create or update' >&2; exit 1 ;; esac
@@ -44,13 +46,16 @@ publish-lexicons operation="update": generate-lexicons
         goat record "$1" --no-validate --rkey "$id" "$record"
     done
 
-# Verify generated Lexicons match the Rust record definitions.
+# Verify both generated model packages match the Lexicon JSON.
 check-contracts:
-    bun scripts/check-lexicons.ts
+    bun scripts/models/index.ts --check
 
 test:
     vitest run
-    cargo test --workspace --locked
+    just test-swift
+
+test-swift *args:
+    swift test --package-path packages/swift-models --build-system native --disable-sandbox --disable-experimental-prebuilts --enable-xctest "$@"
 
 test-browser *args:
     playwright test "$@"
@@ -61,17 +66,14 @@ typecheck:
 
 format:
     oxfmt .
-    cargo fmt --all
     bun run --filter @crate/web format:astro
 
 format-check:
     oxfmt --check .
-    cargo fmt --all --check
     bun run --filter @crate/web format:astro:check
 
 lint:
     oxlint . --deny-warnings
-    cargo clippy --workspace --all-targets --locked -- -D warnings
 
 # Run the complete validation suite.
 check: format-check lint typecheck test check-contracts

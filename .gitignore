@@ -9,6 +9,8 @@ logs
 stats.html
 *.tsbuildinfo
 target
+.build
+.swiftpm
 .astro
 playwright-report
 test-results

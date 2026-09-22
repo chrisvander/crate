@@ -1,3 +1,4 @@
+import { toDatetimeString } from "@atproto/syntax"
 import type { FileEntry } from "../../api"
 import {
   FILE,
@@ -39,7 +40,7 @@ export function fileEntry(context: DriveContext, { id, revision, record }: Store
     trashedAt: record.trashedAt,
     size: record.blob?.size ?? 0,
     blob: record.blob
-      ? { cid: record.blob.ref.$link, mimeType: record.blob.mimeType, size: record.blob.size }
+      ? { cid: record.blob.ref.toString(), mimeType: record.blob.mimeType, size: record.blob.size }
       : undefined,
   }
 }
@@ -72,7 +73,7 @@ export function recordWrite(
   operation: string,
   collection: string,
   rkey: string,
-  value?: unknown,
+  value?: Write["value"],
 ): Write {
   return {
     $type: `com.atproto.space.applyWrites#${operation}`,
@@ -109,9 +110,9 @@ export async function commitFile(context: DriveContext, current: StoredFile, nex
   if (!next.trashedAt) await requireParent(context, next.parentId, current.id)
   next = {
     ...next,
-    updatedAt: new Date(
-      Math.max(Date.now(), Date.parse(current.record.updatedAt) + 1),
-    ).toISOString(),
+    updatedAt: toDatetimeString(
+      new Date(Math.max(Date.now(), Date.parse(current.record.updatedAt) + 1)),
+    ),
   }
   // Creating the snapshot atomically makes concurrent writers of the same revision conflict.
   const writes = [
