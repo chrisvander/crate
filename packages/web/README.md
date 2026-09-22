@@ -3,13 +3,13 @@
 Astro renders pages and exposes validated server actions; the interactive file explorer is built on Preact. `at-astro` owns OAuth, and the actions use its authenticated client to access the private ATProto Space directly. Run from the repository root:
 
 - `just dev-web` serves Astro at `http://127.0.0.1:5173`.
-- `just dev` starts the full web/server stack.
+- `just dev` starts the same Astro app.
 - `just build-web` writes the Cloudflare Worker and static assets to `dist/packages/web`.
 
 ## Contracts and state
 
-Action inputs are validated on the server. Existing UI data types still come from
-the generated `@crate/client` package; it is imported only for types.
+Action inputs and outputs are validated on the server. UI data types are inferred
+from the output schema in `src/lib/api.ts`.
 Files have stable record IDs; revision CIDs are concurrency tokens, not cache keys.
 TanStack DB owns one files collection per account-scoped `DbClient`. The explorer
 uses `useLiveQuery` for directory filtering, sorting, subscriptions, loading status,

@@ -1,11 +1,8 @@
 .DS_Store
-.dockerconfigjson
 *.log
 .env
 .env.*
-!.env.example
 node_modules
-.crate-data
 dist
 tmp
 logs
@@ -13,9 +10,10 @@ stats.html
 *.tsbuildinfo
 target
 .astro
-.build
-.swiftpm
-.bacon-locations
 playwright-report
 test-results
 .wrangler
+
+# Keep credentials from the retired server untracked.
+.crate-data
+.dockerconfigjson

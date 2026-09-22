@@ -12,15 +12,6 @@ test("Astro pages hydrate and protect the file browser", async ({ page }) => {
   expect(errors).toEqual([])
 })
 
-test("the same-origin proxy returns typed unauthenticated API responses", async ({ request }) => {
-  for (const path of ["/api/v1/session", "/api/v1/files"]) {
-    const response = await request.get(path)
-    expect(response.status()).toBe(401)
-    expect(response.headers()["content-type"]).toContain("application/json")
-    expect(await response.json()).toMatchObject({ code: "LoginRequired" })
-  }
-})
-
 test("a PDS capability error stays visible and allows retry", async ({ page }) => {
   await page.route("**/oauth/login", (route) =>
     route.fulfill({

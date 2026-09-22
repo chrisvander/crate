@@ -2,7 +2,7 @@ import { createDrive } from "../lib/server/drive"
 import { ActionError, defineAction, type ActionAPIContext } from "astro:actions"
 import { z } from "astro/zod"
 import { DriveError, idSchema, cidSchema, nameSchema, MAX_BYTES } from "../lib/server/drive/model"
-import type { FileEntry } from "../lib/api"
+import { fileEntrySchema } from "../lib/api"
 import { restoreOrder } from "../lib/restore"
 
 export async function requireDrive(context: Pick<ActionAPIContext, "locals" | "request">) {
@@ -13,25 +13,6 @@ export async function requireDrive(context: Pick<ActionAPIContext, "locals" | "r
     did,
   )
 }
-const fileEntrySchema: z.ZodType<FileEntry> = z.object({
-  id: idSchema,
-  revision: cidSchema,
-  uri: z.string().min(1),
-  name: nameSchema,
-  parentId: idSchema.optional(),
-  kind: z.enum(["file", "directory"]),
-  createdAt: z.iso.datetime({ offset: true }),
-  updatedAt: z.iso.datetime({ offset: true }),
-  trashedAt: z.iso.datetime({ offset: true }).optional(),
-  size: z.number().int().min(0).max(MAX_BYTES),
-  blob: z
-    .object({
-      cid: cidSchema,
-      mimeType: z.string().min(1),
-      size: z.number().int().min(0).max(MAX_BYTES),
-    })
-    .optional(),
-})
 async function run<T>(output: z.ZodType<T>, operation: () => Promise<T>): Promise<T> {
   try {
     const result = output.safeParse(await operation())

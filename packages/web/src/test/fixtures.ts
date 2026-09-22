@@ -1,8 +1,6 @@
 import type { FileEntry } from "../lib/api"
-import type { components } from "@crate/client"
-type Session = components["schemas"]["Session"]
 
-export const session: Session = {
+export const session = {
   user: { did: "did:plc:alice", handle: "alice.test" },
   space: {
     uri: "at://did:plc:alice/network.crate.drive/self",

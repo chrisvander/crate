@@ -1,9 +1,8 @@
 # Crate protocol
 
-Rust is the source of truth for persisted records and the web API contract.
-`records.rs` derives ATProto Lexicons using Jacquard. `files.rs`, `requests.rs`, and
-`session.rs` derive Poem request parsing, response serialization, and OpenAPI
-schemas. The server's actual handler response enums define status/body pairs.
+Rust is the source of truth for persisted records. `records.rs` derives ATProto
+Lexicons using Jacquard. Astro action contracts and web types live in
+`packages/web`; this package has no HTTP API or OpenAPI dependency.
 
 Generated Lexicons live under root `lexicons/network/crate`, following the NSID
 directory structure. They are local artifacts; generating them does not publish
@@ -90,30 +89,21 @@ does not delete or overwrite the snapshot. Trash sets `trashedAt`; it is not
 permanent deletion. No client should garbage-collect version records or their
 blobs without an explicit retention design.
 
-The schema permits blobs up to 1 GiB. The backend's configured upload limit and
+The schema permits blobs up to 1 GiB. The web host's request limits and
 the PDS's own policy may be stricter. Clients must treat upload-limit errors as
 errors, never truncate bytes. Private blob reads go through the space API.
 
-## HTTP adapter
+## Web adapter
 
-The optional server owns browser OAuth sessions and proxies operations to the
-authenticated personal drive. Native direct-PDS clients do not need that server.
-Renaming uses `PUT /api/v1/files/{id}` with the new `name` and expected `revision`.
+Astro actions use the authenticated `at-astro` client to access the personal drive.
 Moving existing entries is deliberately unsupported: the alpha transaction API
 cannot enforce directory-cycle invariants across concurrent moves. Creation and
 duplication can target an existing parent; they create a new stable file ID.
-Optional response fields are omitted,
-never advertised as nullable when the OpenAPI schema cannot guarantee that.
-
-The same Rust contract generates TypeScript via `openapi-typescript` and Swift via
-Apple's `swift-openapi-generator`. Generated code is checked in, consumed as
-source, and checked for drift. This gives compile-time request/response coverage,
-not a proof that middleware or an arbitrary external server honors the contract.
+Native direct-PDS clients follow the same record and atomic-write conventions.
 
 ## Verification
 
-`cargo test -p crate-protocol` verifies serialized records against their derived
-Lexicons, API serializer parity, mutation input requirements, and record boundary
-rules. Root contract checks regenerate every Lexicon, the real server OpenAPI,
-and both clients into temporary locations before comparing with checked-in output.
-Swift tests compile the generated client and reject malformed response fixtures.
+`cargo test --locked -p crate-protocol` verifies serialized records against their
+derived Lexicons, declaration metadata, and record boundary rules.
+`just check-contracts` regenerates every Lexicon into a temporary directory and
+compares the file list and contents with the checked-in output.

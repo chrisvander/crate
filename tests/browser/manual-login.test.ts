@@ -12,16 +12,16 @@ describe("manual PDS sign-in observation", () => {
   })
 
   it("does not treat a success callback as a restored session", () => {
-    expect(
-      signInOutcome("http://127.0.0.1:3030/oauth/callback?code=secret&state=secret", origin),
-    ).toEqual({ status: "pending" })
+    expect(signInOutcome(`${origin}/oauth/callback?code=secret&state=secret`, origin)).toEqual({
+      status: "pending",
+    })
   })
 
   it.each(["invalid_scope", "access_denied", "unrecognized-secret"])(
     "reports %s without copying provider parameters or the callback URL",
     (code) => {
       const result = signInOutcome(
-        `http://127.0.0.1:3030/oauth/callback?error=${code}&state=secret&error_description=secret`,
+        `${origin}/oauth/callback?error=${code}&state=secret&error_description=secret`,
         origin,
       )
       expect(result.status).toBe("rejected")

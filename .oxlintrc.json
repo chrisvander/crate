@@ -3,7 +3,7 @@
   "categories": {
     "correctness": "error"
   },
-  "ignorePatterns": ["dist/**", "tmp/**", "packages/client/src/schema.ts"],
+  "ignorePatterns": ["dist/**", "tmp/**"],
   "plugins": ["import", "react", "typescript", "unicorn"],
   "rules": {
     "eslint/no-unused-vars": [

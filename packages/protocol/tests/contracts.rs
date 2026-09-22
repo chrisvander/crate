@@ -1,6 +1,5 @@
-use crate_protocol::{BlobRef, FileEntry, FileKind, FileRecord, UpdateFile, VersionRecord};
+use crate_protocol::{BlobRef, FileRecord, VersionRecord};
 use jacquard_lexicon::{schema::global_registry, validation::SchemaValidator};
-use poem_openapi::types::{ParseFromJSON, ToJSON, Type};
 use serde_json::json;
 
 const CID: &str = "bafkreibme22gw2h7y2h7tg2fhqotaqjucnbc24deqo72b6mkl2egezxhvy";
@@ -128,79 +127,6 @@ fn record_semantics_reject_invalid_files() {
         .validate()
         .is_err()
     );
-}
-
-#[test]
-fn api_serializers_agree_on_omission_and_enum_names() {
-    let file = FileEntry {
-        id: "3mabcdef12345".into(),
-        uri: "at://example".into(),
-        revision: CID.into(),
-        name: "Documents".into(),
-        kind: FileKind::Directory,
-        parent_id: None,
-        created_at: DATE.into(),
-        updated_at: DATE.into(),
-        trashed_at: None,
-        size: 0,
-        blob: None,
-    };
-    let json = serde_json::to_value(&file).unwrap();
-    assert_eq!(file.to_json(), Some(json.clone()));
-    assert_eq!(json["kind"], "directory");
-    assert!(json.get("parentId").is_none());
-    assert!(json.get("blob").is_none());
-    let mut registry = poem_openapi::registry::Registry::new();
-    FileEntry::register(&mut registry);
-    let schema = &registry.schemas["FileEntry"];
-    assert!(!schema.required.contains(&"parentId"));
-}
-
-#[test]
-fn metadata_update_requires_name_and_revision() {
-    assert!(UpdateFile::parse_from_json(Some(json!({"name":"New"}))).is_err());
-    assert!(UpdateFile::parse_from_json(Some(json!({"revision":CID}))).is_err());
-    assert!(
-        UpdateFile::parse_from_json(Some(json!({"revision":CID,"name":"New","unexpected":true})))
-            .is_err()
-    );
-    let update = UpdateFile::parse_from_json(Some(json!({"revision":CID,"name":"New"}))).unwrap();
-    assert_eq!(update.name, "New");
-    assert!(
-        UpdateFile::parse_from_json(Some(json!({
-            "revision": CID, "name": "New", "parentId": TID
-        })))
-        .is_err()
-    );
-}
-
-#[test]
-fn request_strings_never_coerce_json_scalars() {
-    use crate_protocol::{CreateFile, DuplicateFile, LoginInput, RevisionInput};
-    for value in [json!(42), json!(true), json!({}), json!([])] {
-        let invalid = [
-            LoginInput::parse_from_json(Some(json!({"handle": value}))).is_err(),
-            RevisionInput::parse_from_json(Some(json!({"revision": value}))).is_err(),
-            UpdateFile::parse_from_json(Some(json!({"revision": value, "name": "New"}))).is_err(),
-            UpdateFile::parse_from_json(Some(json!({"revision": CID, "name": value}))).is_err(),
-            CreateFile::parse_from_json(Some(json!({"kind": "file", "name": value}))).is_err(),
-            CreateFile::parse_from_json(Some(
-                json!({"kind": "file", "name": "New", "parentId": value}),
-            ))
-            .is_err(),
-            DuplicateFile::parse_from_json(Some(json!({"revision": value, "name": "New"})))
-                .is_err(),
-            DuplicateFile::parse_from_json(Some(json!({"revision": CID, "name": value}))).is_err(),
-            DuplicateFile::parse_from_json(Some(
-                json!({"revision": CID, "name": "New", "parentId": value}),
-            ))
-            .is_err(),
-        ];
-        assert!(
-            invalid.into_iter().all(|rejected| rejected),
-            "Coerced {value}"
-        );
-    }
 }
 
 #[test]

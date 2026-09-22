@@ -11,30 +11,21 @@ default:
 install:
     bun install --frozen-lockfile
 
-# Start the server and web client together.
-[parallel]
-dev: dev-server dev-web
-
-dev-server:
-    bacon --headless server
+# Start the Astro web app.
+dev: dev-web
 
 dev-web:
     bun run --filter @crate/web dev
 
-[parallel]
-build: build-server build-web
-
-build-server:
-    cargo build --release --locked -p crate-server
+build: build-web
 
 build-web:
     bun run --filter @crate/web build
 
-# Run all generate operations
-generate: generate-lexicons generate-api
+# Generate the persisted-record Lexicons.
+generate: generate-lexicons
 publish: publish-lexicons
 
-# Generate only the ATProto Lexicons from Rust.
 generate-lexicons:
     cargo run --locked --quiet -p crate-protocol --bin export-lexicons -- lexicons
 
@@ -53,12 +44,9 @@ publish-lexicons operation="update": generate-lexicons
         goat record "$1" --no-validate --rkey "$id" "$record"
     done
 
-# Generate Lexicons, OpenAPI, and TypeScript/Swift clients.
-generate-api:
-    bun scripts/generate-api.ts
-
+# Verify generated Lexicons match the Rust record definitions.
 check-contracts:
-    bun scripts/generate-api.ts --check
+    bun scripts/check-lexicons.ts
 
 test:
     vitest run
@@ -66,9 +54,6 @@ test:
 
 test-browser *args:
     playwright test "$@"
-
-test-swift:
-    swift test --package-path packages/swift-client
 
 typecheck:
     bun node_modules/typescript/bin/tsc -b tsconfig.json
