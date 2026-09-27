@@ -47,21 +47,22 @@ export const filesCollection = collectionOptions("files", (client) =>
 
 type Files = Collection<FileEntry, string, QueryCollectionUtils<FileEntry, string>>
 
-export function createFileActions(collection: Files) {
-  const draft = (name: string, kind: FileEntry["kind"], parentId?: string, size = 0): FileEntry => {
-    const now = new Date().toISOString()
-    return {
-      id: `pending:${crypto.randomUUID()}`,
-      uri: "",
-      revision: "",
-      name,
-      kind,
-      parentId,
-      size,
-      createdAt: now,
-      updatedAt: now,
-    }
+export function makeDraft(name: string, kind: FileEntry["kind"], parentId?: string, size = 0): FileEntry {
+  const now = new Date().toISOString()
+  return {
+    id: `pending:${crypto.randomUUID()}`,
+    uri: "",
+    revision: "",
+    name,
+    kind,
+    parentId,
+    size,
+    createdAt: now,
+    updatedAt: now,
   }
+}
+
+export function createFileActions(collection: Files) {
   const insert = createOptimisticAction<{ file: FileEntry; persist: () => Promise<FileEntry> }>({
     onMutate: ({ file }) => {
       collection.insert(file)
@@ -71,9 +72,10 @@ export function createFileActions(collection: Files) {
       await collection.utils.refetch()
     },
   })
+
   return {
     create: (name: string, kind: FileEntry["kind"], parentId?: string) =>
-      collection.insert(draft(name, kind, parentId)),
+      collection.insert(makeDraft(name, kind, parentId)),
     rename: (file: FileEntry, name: string) =>
       collection.update(file.id, (entry) => {
         entry.name = name
@@ -81,7 +83,7 @@ export function createFileActions(collection: Files) {
     trash: (file: FileEntry) => collection.delete(file.id),
     duplicate: (file: FileEntry, name: string) =>
       insert({
-        file: draft(name, file.kind, file.parentId, file.size),
+        file: makeDraft(name, file.kind, file.parentId, file.size),
         persist: () =>
           server.files.duplicate.orThrow({
             id: file.id,
@@ -92,7 +94,7 @@ export function createFileActions(collection: Files) {
       }),
     upload: (file: File, parentId?: string) =>
       insert({
-        file: draft(file.name, "file", parentId, file.size),
+        file: makeDraft(file.name, "file", parentId, file.size),
         persist: () => {
           const form = new FormData()
           form.set("file", file)
