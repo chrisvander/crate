@@ -5,7 +5,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/pr
 import { afterEach, expect, test, vi } from "vitest"
 import { actions as server } from "../test/astro-actions"
 import { file } from "../test/fixtures"
-import { createFileActions, filesCollection } from "./actions"
+import { createFileActions, getFilesCollection } from "./actions"
 import { QueryClient } from "@tanstack/query-core"
 const it = test.extend<{ db: DbClient }>({
   db: async ({ task: _task }, use) => {
@@ -16,7 +16,7 @@ const it = test.extend<{ db: DbClient }>({
     await db.cleanup()
   },
 })
-const getCollection = (db: DbClient) => db.collection(filesCollection)
+const getCollection = (db: DbClient) => getFilesCollection(db)
 afterEach(() => {
   cleanup()
   vi.resetAllMocks()
@@ -140,7 +140,7 @@ it("isolates identical descriptors in separate account clients", async ({ db }) 
       .mockResolvedValueOnce({ files: [file()] })
       .mockResolvedValueOnce({ files: [file({ id: "other", name: "Other account" })] })
     const first = getCollection(db)
-    const second = other.collection(filesCollection)
+    const second = getFilesCollection(other)
     await first.preload()
     await second.preload()
     expect(first.has("other")).toBe(false)

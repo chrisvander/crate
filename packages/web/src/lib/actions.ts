@@ -1,4 +1,9 @@
-import { collectionOptions, createOptimisticAction, type Collection } from "@tanstack/db"
+import {
+  collectionOptions,
+  createOptimisticAction,
+  type Collection,
+  type DbClient,
+} from "@tanstack/db"
 import type { QueryClient } from "@tanstack/query-core"
 import { queryCollectionOptions, type QueryCollectionUtils } from "@tanstack/query-db-collection"
 import { actions as server } from "astro:actions"
@@ -47,7 +52,18 @@ export const filesCollection = collectionOptions("files", (client) =>
 
 type Files = Collection<FileEntry, string, QueryCollectionUtils<FileEntry, string>>
 
-export function makeDraft(name: string, kind: FileEntry["kind"], parentId?: string, size = 0): FileEntry {
+export function getFilesCollection(client: DbClient) {
+  return client.collection<FileEntry, string, QueryCollectionUtils<FileEntry, string>>(
+    filesCollection,
+  )
+}
+
+export function makeDraft(
+  name: string,
+  kind: FileEntry["kind"],
+  parentId?: string,
+  size = 0,
+): FileEntry {
   const now = new Date().toISOString()
   return {
     id: `pending:${crypto.randomUUID()}`,

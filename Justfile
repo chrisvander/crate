@@ -61,7 +61,6 @@ test-browser *args:
     playwright test "$@"
 
 typecheck:
-    bun node_modules/typescript/bin/tsc -b tsconfig.json
     bun run --filter @crate/web check:astro
 
 format:

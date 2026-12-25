@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, expect, test, vi } from "vitest"
 import { actions as server } from "../test/astro-actions"
-import { createFileActions, filesCollection } from "./actions"
+import { createFileActions, getFilesCollection } from "./actions"
 import { DbClient } from "@tanstack/db"
 import { QueryClient } from "@tanstack/query-core"
 import { file } from "../test/fixtures"
@@ -16,7 +16,7 @@ const it = test.extend<{ db: DbClient }>({
 })
 const setup = async (db: DbClient) => {
   server.files.list.orThrow.mockResolvedValue({ files: [file()] })
-  const collection = db.collection(filesCollection)
+  const collection = getFilesCollection(db)
   await collection.preload()
   return { collection, actions: createFileActions(collection) }
 }
@@ -114,7 +114,7 @@ it("does not apply an old account’s in-flight write to a new account", async (
   const next = new DbClient({ queryClient: new QueryClient() })
   try {
     server.files.list.orThrow.mockResolvedValue({ files: [file({ name: "Other account" })] })
-    const other = next.collection(filesCollection)
+    const other = getFilesCollection(next)
     await other.preload()
     resolve(file({ name: "Renamed.txt" }))
     await saving

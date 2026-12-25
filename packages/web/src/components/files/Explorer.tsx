@@ -2,7 +2,7 @@ import { DbClient, DbProvider, eq, useDbClient, useLiveQuery } from "@tanstack/r
 import { useCallback, useEffect, useRef, useState } from "preact/hooks"
 import { QueryClient } from "@tanstack/query-core"
 import { twJoin } from "tailwind-merge"
-import { createFileActions, filesCollection } from "../../lib/actions"
+import { createFileActions, getFilesCollection } from "../../lib/actions"
 import { usePreference } from "../../hooks/usePreference"
 import { selectedEntries, sortOptions, fileQuery, viewOptions } from "../../lib/files"
 import { type FileEntry } from "../../lib/api"
@@ -28,7 +28,7 @@ export function Explorer({ did, spaceUri }: { did: string; spaceUri: string }) {
 }
 
 function useFilesCollection() {
-  return useDbClient().collection(filesCollection)
+  return getFilesCollection(useDbClient())
 }
 
 export function ExplorerBody({ did, spaceUri }: { did: string; spaceUri: string }) {

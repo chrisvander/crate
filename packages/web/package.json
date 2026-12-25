@@ -7,7 +7,7 @@
     "build": "astro build",
     "dev": "astro dev",
     "preview": "astro preview",
-    "check:astro": "astro check --tsconfig ../../tsconfig.json",
+    "check:astro": "astro sync && tsc --noEmit --runExternalCode",
     "format:astro": "prettier --plugin prettier-plugin-astro --write \"src/**/*.astro\"",
     "format:astro:check": "prettier --plugin prettier-plugin-astro --check \"src/**/*.astro\""
   },
@@ -16,30 +16,30 @@
     "@astrojs/preact": "6.0.5",
     "@atproto/common-web": "0.5.10",
     "@atproto/lex-data": "0.1.7",
+    "@atproto/lex-json": "0.1.6",
     "@atproto/syntax": "0.7.5",
+    "@crate/lexicons": "workspace:*",
     "@fortawesome/free-regular-svg-icons": "6.7.2",
     "@fortawesome/free-solid-svg-icons": "6.7.2",
     "@tanstack/db": "^0.8.7",
     "@tanstack/query-core": "^5.102.8",
     "@tanstack/query-db-collection": "^1.2.12",
     "@tanstack/react-db": "^0.3.7",
-    "astro": "7.3.1",
+    "astro": "7.5.3",
     "at-astro": "^1.1.1",
     "content-disposition": "^3.0.0",
     "preact": "10.29.8",
-    "tailwind-merge": "^3.6.0",
-    "@crate/lexicons": "workspace:*",
-    "@atproto/lex-json": "0.1.6"
+    "tailwind-merge": "^3.6.0"
   },
   "devDependencies": {
+    "@astrojs/ts-content-mapper": "0.2.1",
     "@tailwindcss/vite": "4.3.3",
-    "tailwindcss": "4.3.3",
-    "@types/node": "26.4.0",
     "@testing-library/preact": "3.2.4",
+    "@types/node": "26.4.0",
     "jsdom": "29.0.0",
-    "@astrojs/check": "0.9.10",
-    "typescript": "6.0.3",
     "prettier": "3.9.6",
-    "prettier-plugin-astro": "0.14.1"
+    "prettier-plugin-astro": "0.14.1",
+    "tailwindcss": "4.3.3",
+    "typescript": "7.1.2"
   }
 }
